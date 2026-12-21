@@ -73,6 +73,14 @@
       "category": "MONEY SYSTEMS",
       "duration_s": 31.3,
       "output_file": "renders/paycheck-50-30-20-rule.mp4"
+    },
+    {
+      "timestamp": "2026-12-21T16:47:33.698Z",
+      "slug": "inflation-silent-tax-trap",
+      "hook_type": "dopamine_loop",
+      "category": "WEALTH MATH",
+      "duration_s": 40.8,
+      "output_file": "renders/inflation-silent-tax-trap.mp4"
     }
   ]
 }
