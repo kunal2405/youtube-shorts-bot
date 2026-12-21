@@ -28,10 +28,12 @@ jobs:
         with:
           bun-version: 1.4.4
 
-      - name: Install FFmpeg & Chromium dependencies
+      - name: Install FFmpeg, Chromium & Edge-TTS
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg chromium-browser || sudo apt-get install -y ffmpeg
+          pip3 install --user edge-tts || python3 -m pip install --break-system-packages edge-tts
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
 
       - name: Clone & build HyperFrames (adjacent to content-automation)
         run: |

@@ -80,7 +80,7 @@
     },
     {
       "slug": "ai-prompts-vs-systems",
-      "status": "rendered",
+      "status": "pending",
       "hook_type": "contrarian",
       "category": "AI AUTOMATION",
       "hook": "Prompts won't save you hours. Systems will.",

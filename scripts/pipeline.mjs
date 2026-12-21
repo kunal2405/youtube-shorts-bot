@@ -53,9 +53,138 @@ function buildVoiceScript(item) {
     .join(" ");
 }
 
-function fillTemplate(raw, item) {
+function parseVttTime(ts) {
+  const parts = ts.trim().replace(",", ".").split(":");
+  if (parts.length === 3) {
+    return Number(parts[0]) * 3600 + Number(parts[1]) * 60 + Number(parts[2]);
+  }
+  if (parts.length === 2) {
+    return Number(parts[0]) * 60 + Number(parts[1]);
+  }
+  return Number(parts[0]) || 0;
+}
+
+function splitCaptionCue(cue, maxWords = 7) {
+  const words = cue.text.trim().split(/\s+/).filter(Boolean);
+  if (words.length <= maxWords) return [cue];
+  const chunks = [];
+  for (let i = 0; i < words.length; i += maxWords) {
+    chunks.push(words.slice(i, i + maxWords).join(" "));
+  }
+  const totalDur = Math.max(0.4, cue.end - cue.start);
+  const totalChars = chunks.reduce((s, c) => s + c.length, 0) || 1;
+  let cursor = cue.start;
+  return chunks.map((text, idx) => {
+    const share = (text.length / totalChars) * totalDur;
+    const start = cursor;
+    const end = idx === chunks.length - 1 ? cue.end : Math.min(cue.end, start + share);
+    cursor = end;
+    return { start: Number(start.toFixed(2)), end: Number(end.toFixed(2)), text };
+  });
+}
+
+function parseVtt(vttText) {
+  const blocks = vttText.replace(/\r/g, "").split(/\n\n+/);
+  const cues = [];
+  for (const block of blocks) {
+    const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
+    const timeLineIdx = lines.findIndex((l) => l.includes("-->"));
+    if (timeLineIdx === -1) continue;
+    const [rawStart, rawEnd] = lines[timeLineIdx].split("-->").map((s) => s.trim().split(" ")[0]);
+    const text = lines.slice(timeLineIdx + 1).join(" ").replace(/<[^>]+>/g, "").trim();
+    if (!text) continue;
+    const start = parseVttTime(rawStart);
+    const end = parseVttTime(rawEnd);
+    cues.push(...splitCaptionCue({ start, end, text }));
+  }
+  return cues;
+}
+
+function buildFallbackCaptions(item, duration) {
+  const lines = [
+    item.hook,
+    item.subhook,
+    `${item.beat_1_title}: ${item.beat_1_body}`,
+    `${item.beat_2_title}: ${item.beat_2_body}`,
+    `${item.beat_3_title}: ${item.beat_3_body}`,
+    `${item.cta_title} — ${item.cta_body}`,
+  ].filter(Boolean);
+  const step = Math.max(1.2, (duration - 0.6) / Math.max(1, lines.length));
+  return lines.map((text, i) => ({
+    start: Number((0.2 + i * step).toFixed(2)),
+    end: Number(Math.min(duration - 0.2, 0.2 + (i + 1) * step - 0.1).toFixed(2)),
+    text,
+  }));
+}
+
+function probeAudioDuration(audioPath) {
+  const out = execFileSync(
+    "ffprobe",
+    ["-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", audioPath],
+    { encoding: "utf8" },
+  );
+  const val = Number.parseFloat(out.trim());
+  return Number.isFinite(val) ? val : 12;
+}
+
+function generateEdgeTts(item, projectDir) {
+  const script = buildVoiceScript(item);
+  const audioPath = path.join(projectDir, "assets", "voiceover.mp3");
+  const vttPath = path.join(projectDir, "assets", "captions.vtt");
+  fs.mkdirSync(path.dirname(audioPath), { recursive: true });
+  const voice = item.voice || process.env.EDGE_TTS_VOICE || "en-US-AndrewNeural";
+  execFileSync(
+    "edge-tts",
+    ["--voice", voice, "--text", script, "--write-media", audioPath, "--write-subtitles", vttPath],
+    { stdio: "inherit" },
+  );
+  const audioDuration = probeAudioDuration(audioPath);
+  const captions = fs.existsSync(vttPath) ? parseVtt(fs.readFileSync(vttPath, "utf8")) : [];
+  return { audioPath, audioDuration, captions };
+}
+
+function muxAudioAndMusic({ videoPath, audioPath, outputPath, duration }) {
+  const fadeOutStart = Math.max(0.5, duration - 2.0).toFixed(2);
+  // Warm ambient chord pad (C2 + G2 + D3 + E3) low-passed and mixed at 14% under voiceover
+  const bgmExpr =
+    "0.28*sin(2*PI*130.81*t)+0.24*sin(2*PI*196.00*t)+0.22*sin(2*PI*293.66*t)+0.18*sin(2*PI*329.63*t)";
+  const filter = audioPath
+    ? `[1:a]aresample=48000,apad=whole_dur=${duration.toFixed(2)}[vo];` +
+      `aevalsrc='${bgmExpr}':s=48000:d=${duration.toFixed(2)},lowpass=f=750,volume=0.14,` +
+      `afade=t=in:st=0:d=0.5,afade=t=out:st=${fadeOutStart}:d=2.0[bgm];` +
+      `[vo][bgm]amix=inputs=2:duration=first:dropout_transition=2,alimiter=limit=0.95[aout]`
+    : `aevalsrc='${bgmExpr}':s=48000:d=${duration.toFixed(2)},lowpass=f=750,volume=0.22,` +
+      `afade=t=in:st=0:d=0.5,afade=t=out:st=${fadeOutStart}:d=2.0[aout]`;
+
+  const inputs = audioPath ? ["-i", videoPath, "-i", audioPath] : ["-i", videoPath];
+  execFileSync(
+    "ffmpeg",
+    [
+      "-y",
+      ...inputs,
+      "-filter_complex",
+      filter,
+      "-map",
+      "0:v:0",
+      "-map",
+      "[aout]",
+      "-c:v",
+      "copy",
+      "-c:a",
+      "aac",
+      "-b:a",
+      "192k",
+      "-shortest",
+      outputPath,
+    ],
+    { stdio: "inherit" },
+  );
+}
+
+function fillTemplate(raw, item, duration, captions) {
   const map = {
-    "{{DURATION}}": String(item.duration ?? 12),
+    "{{DURATION}}": String(duration ?? item.duration ?? 12),
+    "{{CAPTIONS_JSON}}": JSON.stringify(captions || []),
     "{{ACCENT}}": item.accent || "#38bdf8",
     "{{ACCENT_2}}": item.accent2 || "#818cf8",
     "{{CATEGORY}}": escapeHtml(item.category),
@@ -155,17 +284,44 @@ async function main() {
       JSON.stringify({ id: item.slug, name: item.slug, createdAt: new Date().toISOString() }, null, 2),
       "utf8",
     );
-    fs.writeFileSync(path.join(projectDir, "index.html"), fillTemplate(indexTpl, item), "utf8");
-    fs.writeFileSync(path.join(projectDir, "compositions", "reel.html"), fillTemplate(reelTpl, item), "utf8");
+    let audioPath = null;
+    let duration = Number(item.duration || 12);
+    let captions = [];
 
-    if (integrations) {
+    if (integrations && integrations.voiceStudio && integrations.voiceStudio.enabled) {
       const voResult = await generateVoiceover({
         text: buildVoiceScript(item),
         outputPath: path.join(projectDir, "assets", "voiceover.wav"),
         config: integrations.voiceStudio,
       });
       console.log(`[integration:voicestudio] status=${voResult.status}${voResult.reason ? ` (${voResult.reason})` : ""}`);
+      if (voResult.status === "ok" && fs.existsSync(voResult.outputPath)) {
+        audioPath = voResult.outputPath;
+        duration = Math.max(duration, Math.ceil((probeAudioDuration(audioPath) + 0.8) * 10) / 10);
+      }
+    }
 
+    if (!audioPath) {
+      try {
+        console.log(`[pipeline] Generating free Edge-TTS voiceover & captions for ${item.slug}...`);
+        const tts = generateEdgeTts(item, projectDir);
+        audioPath = tts.audioPath;
+        duration = Math.max(12, Math.ceil((tts.audioDuration + 0.8) * 10) / 10);
+        captions = tts.captions;
+        console.log(`[pipeline] Voiceover duration=${tts.audioDuration.toFixed(2)}s, video duration=${duration}s, cues=${captions.length}`);
+      } catch (err) {
+        console.warn(`[pipeline] Edge-TTS unavailable (${err.message}); using fallback captions + ambient music.`);
+      }
+    }
+
+    if (captions.length === 0) {
+      captions = buildFallbackCaptions(item, duration);
+    }
+
+    fs.writeFileSync(path.join(projectDir, "index.html"), fillTemplate(indexTpl, item, duration, captions), "utf8");
+    fs.writeFileSync(path.join(projectDir, "compositions", "reel.html"), fillTemplate(reelTpl, item, duration, captions), "utf8");
+
+    if (integrations) {
       const brollResult = await generateBroll({
         prompt: `${item.category}: ${item.hook}. Sleek dark tech aesthetic, vertical 9:16.`,
         type: "image",
@@ -178,20 +334,30 @@ async function main() {
     execFileSync("bun", [CLI_PATH, "lint", projectDir], { stdio: "inherit" });
 
     const outputFile = path.join(RENDERS_DIR, `${item.slug}.mp4`);
+    const rawVideoFile = path.join(RENDERS_DIR, `${item.slug}.video.mp4`);
     if (dryRun) {
       console.log(`[pipeline] Dry run enabled — skipping render for ${item.slug}`);
       continue;
     }
 
-    console.log(`[pipeline] Rendering ${item.slug} -> ${path.relative(ROOT, outputFile)}`);
+    console.log(`[pipeline] Rendering ${item.slug} -> ${path.relative(ROOT, rawVideoFile)}`);
     execFileSync(
       "bun",
-      [CLI_PATH, "render", projectDir, "--output", outputFile, "--fps", "30", "--quality", quality, "--workers", "1"],
+      [CLI_PATH, "render", projectDir, "--output", rawVideoFile, "--fps", "30", "--quality", quality, "--workers", "1"],
       { stdio: "inherit" },
     );
 
+    console.log(`[pipeline] Mixing voiceover + background music -> ${path.relative(ROOT, outputFile)}`);
+    muxAudioAndMusic({ videoPath: rawVideoFile, audioPath, outputPath: outputFile, duration });
+    if (fs.existsSync(rawVideoFile)) {
+      fs.unlinkSync(rawVideoFile);
+    }
+
     const ts = new Date().toISOString();
     item.status = "rendered";
+    item.duration = duration;
+    item.has_voiceover = Boolean(audioPath);
+    item.has_captions = captions.length > 0;
     item.rendered_at = ts;
     item.output_file = path.relative(ROOT, outputFile);
 

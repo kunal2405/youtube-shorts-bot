@@ -147,6 +147,31 @@
       margin: 36px auto 0;
       background: linear-gradient(90deg, var(--accent, #38bdf8), var(--accent-2, #818cf8));
     }
+    .caption-wrap {
+      position: absolute;
+      left: 72px;
+      right: 72px;
+      bottom: 185px;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .caption-pill {
+      max-width: 920px;
+      padding: 20px 34px;
+      border-radius: 24px;
+      background: rgba(7, 11, 20, 0.94);
+      border: 2px solid color-mix(in srgb, var(--accent, #38bdf8) 55%, rgba(255, 255, 255, 0.16));
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55), 0 0 28px color-mix(in srgb, var(--accent, #38bdf8) 25%, transparent);
+      font-size: 42px;
+      font-weight: 800;
+      line-height: 1.25;
+      letter-spacing: -0.015em;
+      text-align: center;
+      color: #f8fafc;
+      opacity: 0;
+    }
   </style>
 
   <div id="root" data-composition-id="reel" data-width="1080" data-height="1920" data-duration="{{DURATION}}">
@@ -195,35 +220,69 @@
         <div class="cta-line"></div>
       </div>
     </div>
+
+    <div class="caption-wrap">
+      <div id="caption-pill" class="caption-pill"></div>
+    </div>
   </div>
 
   <script>
+    const totalDuration = Number("{{DURATION}}") || 12;
+    const captions = {{CAPTIONS_JSON}};
     const tl = gsap.timeline({ paused: true });
 
     gsap.set(["#hook-scene", "#beats-scene", "#cta-scene"], { opacity: 0 });
     gsap.set(["#beat-1", "#beat-2", "#beat-3"], { opacity: 0, y: 40 });
     gsap.set("#cta-box", { opacity: 0, scale: 0.94, y: 24 });
+    gsap.set("#caption-pill", { opacity: 0, scale: 0.92, y: 12 });
 
-    tl.fromTo("#progress-fill", { scaleX: 0 }, { scaleX: 1, duration: 11.8, ease: "none" }, 0);
+    const tHookEnd = Math.max(2.3, totalDuration * 0.22);
+    const tBeatsStart = tHookEnd + 0.35;
+    const tBeatsEnd = Math.max(tBeatsStart + 3.5, totalDuration * 0.78);
+    const beatSpan = (tBeatsEnd - tBeatsStart - 0.8) / 3;
+    const tCtaStart = tBeatsEnd + 0.4;
+    const tCtaOut = Math.max(tCtaStart + 0.8, totalDuration - 0.55);
+
+    tl.fromTo("#progress-fill", { scaleX: 0 }, { scaleX: 1, duration: Math.max(1, totalDuration - 0.2), ease: "none" }, 0);
     tl.fromTo("#badge", { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 0.05);
 
-    // 0.0 - 2.6s: Hook
+    // Hook
     tl.to("#hook-scene", { opacity: 1, duration: 0.01 }, 0.05);
     tl.fromTo("#hook-title", { opacity: 0, y: 38 }, { opacity: 1, y: 0, duration: 0.55, ease: "power4.out" }, 0.08);
     tl.fromTo("#subhook", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0.5);
-    tl.to("#hook-scene", { opacity: 0, y: -28, duration: 0.35, ease: "power2.in" }, 2.3);
+    tl.to("#hook-scene", { opacity: 0, y: -28, duration: 0.35, ease: "power2.in" }, tHookEnd);
 
-    // 2.6 - 9.0s: 3 Value Beats
-    tl.to("#beats-scene", { opacity: 1, duration: 0.01 }, 2.65);
-    tl.to("#beat-1", { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 2.75);
-    tl.to("#beat-2", { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 4.15);
-    tl.to("#beat-3", { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 5.55);
-    tl.to("#beats-scene", { opacity: 0, y: -28, duration: 0.4, ease: "power2.in" }, 8.75);
+    // 3 Value Beats
+    tl.to("#beats-scene", { opacity: 1, duration: 0.01 }, tBeatsStart);
+    tl.to("#beat-1", { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, tBeatsStart + 0.1);
+    tl.to("#beat-2", { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, tBeatsStart + 0.1 + beatSpan);
+    tl.to("#beat-3", { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, tBeatsStart + 0.1 + beatSpan * 2);
+    tl.to("#beats-scene", { opacity: 0, y: -28, duration: 0.4, ease: "power2.in" }, tBeatsEnd);
 
-    // 9.1 - 12.0s: CTA
-    tl.to("#cta-scene", { opacity: 1, duration: 0.01 }, 9.15);
-    tl.to("#cta-box", { opacity: 1, scale: 1, y: 0, duration: 0.55, ease: "power4.out" }, 9.2);
-    tl.to("#cta-box", { opacity: 0, y: -16, duration: 0.4, ease: "power2.in" }, 11.4);
+    // CTA
+    tl.to("#cta-scene", { opacity: 1, duration: 0.01 }, tCtaStart);
+    tl.to("#cta-box", { opacity: 1, scale: 1, y: 0, duration: 0.55, ease: "power4.out" }, tCtaStart + 0.05);
+    tl.to("#cta-box", { opacity: 0, y: -16, duration: 0.4, ease: "power2.in" }, tCtaOut);
+
+    // Synced Captions
+    const captionEl = document.getElementById("caption-pill");
+    if (Array.isArray(captions) && captions.length > 0 && captionEl) {
+      for (const cue of captions) {
+        const start = Math.max(0, Number(cue.start) || 0);
+        const end = Math.max(start + 0.25, Number(cue.end) || start + 1.5);
+        const text = String(cue.text || "");
+        tl.call(() => {
+          captionEl.textContent = text;
+        }, null, start);
+        tl.fromTo(
+          "#caption-pill",
+          { opacity: 0, scale: 0.92, y: 12 },
+          { opacity: 1, scale: 1, y: 0, duration: 0.16, ease: "back.out(1.7)" },
+          start
+        );
+        tl.to("#caption-pill", { opacity: 0, y: -6, duration: 0.14, ease: "power2.in" }, Math.max(start + 0.18, end - 0.14));
+      }
+    }
 
     window.__timelines["reel"] = tl;
     tl.seek(0);
