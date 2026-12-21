@@ -38,7 +38,8 @@ jobs:
           git clone --depth 1 https://github.com/heygen-com/hyperframes.git ../hyperframes
           cd ../hyperframes
           bun install --ignore-scripts
-          bun run --filter @hyperframes/cli build || true
+          bun run build
+          test -f packages/cli/dist/cli.js
 
       - name: Render pending Short with HyperFrames
         env:
