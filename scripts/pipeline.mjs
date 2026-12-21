@@ -48,7 +48,7 @@ function buildVoiceScript(item) {
     item.subhook,
     `${item.beat_1_title}. ${item.beat_1_body}`,
     `${item.beat_2_title}. ${item.beat_2_body}`,
-    `${item.beat_3_title}. ${item.beat_3_body}`,
+    `${item.beat_3_title}. ${item.loop_expect ? `${item.loop_expect} ` : ""}${item.beat_3_body}`,
     `${item.cta_title}. ${item.cta_body}`,
   ]
     .filter(Boolean)
@@ -214,6 +214,7 @@ function fillTemplate(raw, item, duration, captions) {
     "{{BEAT_3_NUM}}": escapeHtml(item.beat_3_num),
     "{{BEAT_3_TITLE}}": escapeHtml(item.beat_3_title),
     "{{BEAT_3_BODY}}": escapeHtml(item.beat_3_body),
+    "{{LOOP_EXPECT}}": escapeHtml(item.loop_expect || "Most people assume the obvious answer."),
     "{{CTA_TITLE}}": escapeHtml(item.cta_title),
     "{{CTA_BODY}}": escapeHtml(item.cta_body),
     "{{SCENE_LABEL}}": escapeHtml(item.scene_label || item.category || "CHAPTER"),

@@ -1,5 +1,6 @@
 {
   "hook_type_weights": {
+    "dopamine_loop": 1.5,
     "contrarian": 1.35,
     "mistake": 1.2,
     "listicle": 1.1
