@@ -40,6 +40,14 @@
       "category": "AI AUTOMATION",
       "duration_s": 12,
       "output_file": "renders/ai-prompts-vs-systems.mp4"
+    },
+    {
+      "timestamp": "2026-12-21T12:20:20.009Z",
+      "slug": "ai-prompts-vs-systems",
+      "hook_type": "contrarian",
+      "category": "AI AUTOMATION",
+      "duration_s": 28.3,
+      "output_file": "renders/ai-prompts-vs-systems.mp4"
     }
   ]
 }

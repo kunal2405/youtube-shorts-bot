@@ -80,7 +80,7 @@
     },
     {
       "slug": "ai-prompts-vs-systems",
-      "status": "pending",
+      "status": "rendered",
       "hook_type": "contrarian",
       "category": "AI AUTOMATION",
       "hook": "Prompts won't save you hours. Systems will.",
@@ -98,9 +98,11 @@
       "cta_body": "Follow for daily AI automation systems",
       "accent": "#38bdf8",
       "accent2": "#a78bfa",
-      "duration": 12,
-      "rendered_at": "2026-12-21T12:03:54.997Z",
-      "output_file": "renders/ai-prompts-vs-systems.mp4"
+      "duration": 28.3,
+      "rendered_at": "2026-12-21T12:20:20.009Z",
+      "output_file": "renders/ai-prompts-vs-systems.mp4",
+      "has_voiceover": true,
+      "has_captions": true
     }
   ]
 }
