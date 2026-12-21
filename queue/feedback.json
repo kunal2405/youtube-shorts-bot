@@ -1,0 +1,37 @@
+{
+  "hook_type_weights": {
+    "contrarian": 1.35,
+    "mistake": 1.2,
+    "listicle": 1.1
+  },
+  "history": [
+    {
+      "timestamp": "2026-12-20T19:46:16.942Z",
+      "slug": "ai-workflow-3-steps",
+      "hook_type": "contrarian",
+      "category": "AI WORKFLOWS",
+      "duration_s": 12,
+      "output_file": "renders/ai-workflow-3-steps.mp4"
+    },
+    {
+      "timestamp": "2026-12-20T19:53:05.682941Z",
+      "slug": "ai-agent-mistakes",
+      "hook_type": "mistake",
+      "category": "AI AGENTS",
+      "duration_s": 26.0,
+      "has_voiceover": true,
+      "has_captions": true,
+      "output_file": "renders/ai-agent-mistakes.mp4"
+    },
+    {
+      "timestamp": "2026-12-20T19:53:05.682941Z",
+      "slug": "3-ai-time-savers",
+      "hook_type": "listicle",
+      "category": "AI TOOLS",
+      "duration_s": 25.4,
+      "has_voiceover": true,
+      "has_captions": true,
+      "output_file": "renders/3-ai-time-savers.mp4"
+    }
+  ]
+}

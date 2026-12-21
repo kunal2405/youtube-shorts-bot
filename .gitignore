@@ -1,0 +1,8 @@
+.env
+config/integrations.json
+build/
+renders/
+node_modules/
+*.log
+.DS_Store
+youtube-shorts-bot-ready.zip

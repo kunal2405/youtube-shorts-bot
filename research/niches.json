@@ -1,0 +1,108 @@
+{
+  "market": "US-based short-form channels (YouTube Shorts, Instagram Reels, TikTok)",
+  "research_date": "2026-12-21",
+  "selected_niche_id": "ai-tools-tutorials",
+  "selection_reason": "Fastest reported YoY search/demand growth (+340%), strong tech/SaaS advertiser demand, endless daily topic supply, and ideal fit for automated faceless motion-graphics Reels.",
+  "niches": [
+    {
+      "rank": 1,
+      "id": "ai-tools-tutorials",
+      "name": "AI Tools & Tutorials (AI Agents & Workflows)",
+      "growth_signal": "+340% YoY search/demand growth (OutlierKit, Sep 2026)",
+      "monetization_note": "$8-$20 CPM/RPM (long-form); $0.07-$0.18 Shorts RPM",
+      "competition": "Low-Medium relative to demand",
+      "faceless_fit": "Excellent",
+      "priority_score": 96
+    },
+    {
+      "rank": 2,
+      "id": "no-code-automation",
+      "name": "No-Code & Automation",
+      "growth_signal": "+220% growth (OutlierKit, Sep 2026)",
+      "monetization_note": "$10-$25 RPM",
+      "competition": "Low (underserved)",
+      "faceless_fit": "Excellent",
+      "priority_score": 92
+    },
+    {
+      "rank": 3,
+      "id": "personal-finance",
+      "name": "Personal Finance & Money Tips (Gen Z / Investing)",
+      "growth_signal": "+180% growth (OutlierKit, Sep 2026)",
+      "monetization_note": "$18-$45 RPM (long-form); $0.08-$0.20 Shorts RPM",
+      "competition": "High",
+      "faceless_fit": "Very Good",
+      "priority_score": 91
+    },
+    {
+      "rank": 4,
+      "id": "cybersecurity-privacy",
+      "name": "Cybersecurity & Privacy",
+      "growth_signal": "+160% growth (OutlierKit, Sep 2026)",
+      "monetization_note": "$12-$28 CPM",
+      "competition": "Low-Medium",
+      "faceless_fit": "Very Good",
+      "priority_score": 86
+    },
+    {
+      "rank": 5,
+      "id": "remote-work-nomad",
+      "name": "Remote Work & Digital Nomad",
+      "growth_signal": "+140% growth (OutlierKit, Sep 2026)",
+      "monetization_note": "$6-$15 RPM",
+      "competition": "Low-Medium",
+      "faceless_fit": "Good",
+      "priority_score": 80
+    },
+    {
+      "rank": 6,
+      "id": "ev-green-tech",
+      "name": "Electric Vehicles & Green Tech",
+      "growth_signal": "+130% growth (OutlierKit, Sep 2026)",
+      "monetization_note": "$8-$18 RPM",
+      "competition": "Medium",
+      "faceless_fit": "Good",
+      "priority_score": 78
+    },
+    {
+      "rank": 7,
+      "id": "health-fitness-tips",
+      "name": "Health, Fitness & Longevity Quick Tips",
+      "growth_signal": "Strong ongoing advertiser demand (Miraflow, Mar 2026)",
+      "monetization_note": "$0.06-$0.15 Shorts RPM",
+      "competition": "High",
+      "faceless_fit": "Good (educational sub-niche)",
+      "priority_score": 77
+    },
+    {
+      "rank": 8,
+      "id": "horror-true-crime",
+      "name": "Horror, Scary Stories & True Crime",
+      "growth_signal": "Top DM share-rate category on Reels (Kineclip, Oct 2026)",
+      "monetization_note": "Medium (monetization-sensitive)",
+      "competition": "High",
+      "faceless_fit": "Excellent",
+      "priority_score": 76
+    },
+    {
+      "rank": 9,
+      "id": "psychology-behavior",
+      "name": "Psychology & Human Behavior",
+      "growth_signal": "High shareability & retention on Reels (Kineclip, Oct 2026)",
+      "monetization_note": "Medium",
+      "competition": "Medium",
+      "faceless_fit": "Excellent",
+      "priority_score": 75
+    },
+    {
+      "rank": 10,
+      "id": "science-space-history",
+      "name": "Science, Space & Forgotten History",
+      "growth_signal": "Strong curiosity-driven reach & saves (Kineclip, Oct 2026)",
+      "monetization_note": "$4-$9 long-form RPM (ReelForgeAI, Oct 2026)",
+      "competition": "Low-Medium",
+      "faceless_fit": "Excellent",
+      "priority_score": 74
+    }
+  ]
+}

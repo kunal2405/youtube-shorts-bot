@@ -1,0 +1,32 @@
+{
+  "openSeo": {
+    "enabled": false,
+    "baseUrl": "https://api.dataforseo.com/v3",
+    "mcpEndpoint": "http://localhost:3000/mcp",
+    "apiKeyEnv": "OPENSEO_DATAFORSEO_KEY",
+    "targetRegion": "US",
+    "language": "en",
+    "seedKeywords": ["ai agents", "ai automation", "ai workflows", "no-code tools"]
+  },
+  "voiceStudio": {
+    "enabled": false,
+    "baseUrl": "http://localhost:8000",
+    "apiKeyEnv": "VOICESTUDIO_API_KEY",
+    "voicePreset": "us_male_crisp",
+    "outputFormat": "wav",
+    "sampleRate": 48000
+  },
+  "openHiggsfield": {
+    "enabled": false,
+    "baseUrl": "https://openhiggsfield.ai/api",
+    "apiKeyEnv": "HIGGSFIELD_API_KEY",
+    "imageModel": "flux-schnell",
+    "videoModel": "kling-v1.6",
+    "aspectRatio": "9:16"
+  },
+  "n8n": {
+    "enabled": false,
+    "webhookUrlEnv": "N8N_WEBHOOK_URL",
+    "notifyOnRender": true
+  }
+}

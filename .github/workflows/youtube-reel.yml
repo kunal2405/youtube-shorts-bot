@@ -1,0 +1,72 @@
+name: Daily YouTube Short Automation
+
+on:
+  schedule:
+    # Runs daily at 7:00 PM IST (1:30 PM UTC)
+    - cron: "30 13 * * *"
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Number of pending videos to render"
+        required: false
+        default: "1"
+
+permissions:
+  contents: write
+
+jobs:
+  render-and-upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      - name: Install FFmpeg & Chromium dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg chromium-browser || sudo apt-get install -y ffmpeg
+
+      - name: Clone & build HyperFrames (adjacent to content-automation)
+        run: |
+          git clone --depth 1 https://github.com/heygen-com/hyperframes.git ../hyperframes
+          cd ../hyperframes
+          bun install --ignore-scripts
+          bun run --filter @hyperframes/cli build || true
+
+      - name: Render pending Short with HyperFrames
+        env:
+          OPENSEO_DATAFORSEO_KEY: ${{ secrets.OPENSEO_DATAFORSEO_KEY }}
+          HIGGSFIELD_API_KEY: ${{ secrets.HIGGSFIELD_API_KEY }}
+        run: |
+          LIMIT="${{ github.event.inputs.limit || '1' }}"
+          bun scripts/pipeline.mjs --limit="${LIMIT}" --quality=looks --with-integrations
+
+      - name: Save rendered MP4 as GitHub Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendered-shorts-${{ github.run_number }}
+          path: renders/*.mp4
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload latest Short to YouTube (if secrets are configured)
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_PRIVACY_STATUS: ${{ secrets.YT_PRIVACY_STATUS || 'private' }}
+        run: bun scripts/upload-youtube.mjs
+
+      - name: Commit updated queue and tracker
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add queue/topics.json queue/feedback.json tracker.csv
+          git diff --cached --quiet || (git commit -m "chore: update queue after render #${{ github.run_number }}" && git push)

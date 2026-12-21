@@ -1,0 +1,259 @@
+{
+  "name": "HyperFrames Reel Automation Pipeline",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "node-manual-trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [220, 260]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      },
+      "id": "node-schedule-trigger",
+      "name": "Daily Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 440]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-root",
+              "name": "automationRoot",
+              "value": "/path/to/content-automation",
+              "type": "string"
+            },
+            {
+              "id": "cfg-limit",
+              "name": "limit",
+              "value": 1,
+              "type": "number"
+            },
+            {
+              "id": "cfg-quality",
+              "name": "quality",
+              "value": "looks",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-config",
+      "name": "Pipeline Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [460, 340]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.dataforseo.com/v3/keywords_data/google_ads/search_volume/live",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Basic {{$env.OPENSEO_DATAFORSEO_KEY}}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "[{\"keywords\":[\"ai agents\",\"ai automation\",\"ai workflows\"],\"location_name\":\"United States\",\"language_code\":\"en\"}]",
+        "options": {}
+      },
+      "id": "node-openseo",
+      "name": "OpenSEO Keyword Check (Optional)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [700, 180],
+      "disabled": true,
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:8000/api/tts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"text\":\"Hook placeholder script\",\"voice\":\"us_male_crisp\",\"format\":\"wav\"}",
+        "options": {}
+      },
+      "id": "node-voicestudio",
+      "name": "VoiceStudio TTS (Optional)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [700, 340],
+      "disabled": true,
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openhiggsfield.ai/api/flux-schnell",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Key {{$env.HIGGSFIELD_API_KEY}}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"prompt\":\"Minimal dark tech studio backdrop, vertical 9:16\",\"aspect_ratio\":\"9:16\"}",
+        "options": {}
+      },
+      "id": "node-openhiggsfield",
+      "name": "OpenHiggsfield B-Roll (Optional)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [700, 500],
+      "disabled": true,
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "command": "=cd \"{{$node['Pipeline Config'].json.automationRoot}}\" && bun scripts/pipeline.mjs --limit={{$node['Pipeline Config'].json.limit}} --quality={{$node['Pipeline Config'].json.quality}} --with-integrations"
+      },
+      "id": "node-run-pipeline",
+      "name": "Run HyperFrames Pipeline",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [980, 340]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json;\nreturn [{\n  json: {\n    status: 'completed',\n    timestamp: new Date().toISOString(),\n    stdout: raw.stdout || '',\n    stderr: raw.stderr || ''\n  }\n}];"
+      },
+      "id": "node-summary",
+      "name": "Format Render Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1220, 340]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Pipeline Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily Schedule": {
+      "main": [
+        [
+          {
+            "node": "Pipeline Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pipeline Config": {
+      "main": [
+        [
+          {
+            "node": "OpenSEO Keyword Check (Optional)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenSEO Keyword Check (Optional)": {
+      "main": [
+        [
+          {
+            "node": "VoiceStudio TTS (Optional)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "VoiceStudio TTS (Optional)": {
+      "main": [
+        [
+          {
+            "node": "OpenHiggsfield B-Roll (Optional)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenHiggsfield B-Roll (Optional)": {
+      "main": [
+        [
+          {
+            "node": "Run HyperFrames Pipeline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run HyperFrames Pipeline": {
+      "main": [
+        [
+          {
+            "node": "Format Render Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": [
+    {
+      "name": "hyperframes"
+    },
+    {
+      "name": "content-automation"
+    }
+  ]
+}

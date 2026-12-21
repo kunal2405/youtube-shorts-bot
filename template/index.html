@@ -1,0 +1,81 @@
+<!doctype html>
+<html
+  lang="en"
+  data-composition-variables='[
+    {"id":"category","type":"string","label":"Category","default":"AI WORKFLOWS"},
+    {"id":"hook","type":"string","label":"Hook","default":"Stop using AI like a search bar."},
+    {"id":"subhook","type":"string","label":"Subhook","default":"Build a 3-step loop instead:"},
+    {"id":"beat_1_num","type":"string","label":"Beat 1 Number","default":"01"},
+    {"id":"beat_1_title","type":"string","label":"Beat 1 Title","default":"Research Outliers"},
+    {"id":"beat_1_body","type":"string","label":"Beat 1 Body","default":"Track high-performing posts in your niche before writing."},
+    {"id":"beat_2_num","type":"string","label":"Beat 2 Number","default":"02"},
+    {"id":"beat_2_title","type":"string","label":"Beat 2 Title","default":"Turn Into Scripts"},
+    {"id":"beat_2_body","type":"string","label":"Beat 2 Body","default":"Convert winning angles into structured hook, value, and CTA specs."},
+    {"id":"beat_3_num","type":"string","label":"Beat 3 Number","default":"03"},
+    {"id":"beat_3_title","type":"string","label":"Beat 3 Title","default":"Batch Render MP4s"},
+    {"id":"beat_3_body","type":"string","label":"Beat 3 Body","default":"Inject variables into one template and render Reels automatically."},
+    {"id":"cta_title","type":"string","label":"CTA Title","default":"Save this workflow"},
+    {"id":"cta_body","type":"string","label":"CTA Body","default":"Follow for daily AI automation builds"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --ground: #070b14;
+        --ink: #f8fafc;
+        --muted: #94a3b8;
+        --accent: {{ACCENT}};
+        --accent-2: {{ACCENT_2}};
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: var(--ground);
+      }
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="{{DURATION}}"
+      data-width="1080"
+      data-height="1920"
+    >
+      <div
+        id="reel-scene"
+        class="clip"
+        data-composition-id="reel"
+        data-composition-src="compositions/reel.html"
+        data-start="0"
+        data-duration="{{DURATION}}"
+        data-track-index="0"
+        data-track-kind="graphics"
+        style="position: absolute; inset: 0;"
+      ></div>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

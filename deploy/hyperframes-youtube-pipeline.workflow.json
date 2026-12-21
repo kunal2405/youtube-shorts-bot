@@ -1,0 +1,228 @@
+{
+  "name": "HyperFrames YouTube Automation (100% Online)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "yt-manual-trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [180, 220]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      },
+      "id": "yt-schedule-trigger",
+      "name": "Daily Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [180, 400]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-root",
+              "name": "automationRoot",
+              "value": "/workspace/content-automation",
+              "type": "string"
+            },
+            {
+              "id": "cfg-limit",
+              "name": "limit",
+              "value": 1,
+              "type": "number"
+            },
+            {
+              "id": "cfg-quality",
+              "name": "quality",
+              "value": "looks",
+              "type": "string"
+            },
+            {
+              "id": "cfg-privacy",
+              "name": "youtubePrivacy",
+              "value": "private",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "yt-config",
+      "name": "Pipeline Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [420, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sandbox.dataforseo.com/v3/keywords_data/google_ads/search_volume/live",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Basic {{$env.OPENSEO_DATAFORSEO_KEY}}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "[{\"keywords\":[\"ai agents\",\"ai automation\",\"ai workflows\"],\"location_name\":\"United States\",\"language_code\":\"en\"}]",
+        "options": {}
+      },
+      "id": "yt-openseo",
+      "name": "OpenSEO Keyword Check (Sandbox/Free $1)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [660, 180],
+      "disabled": true,
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openhiggsfield.ai/api/flux-schnell",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Key {{$env.HIGGSFIELD_API_KEY}}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"prompt\":\"Minimal dark tech studio backdrop, vertical 9:16\",\"aspect_ratio\":\"9:16\"}",
+        "options": {}
+      },
+      "id": "yt-openhiggsfield",
+      "name": "OpenHiggsfield B-Roll (Optional Paid Key)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [660, 420],
+      "disabled": true,
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "command": "=cd \"{{$node['Pipeline Config'].json.automationRoot}}\" && bun scripts/pipeline.mjs --limit={{$node['Pipeline Config'].json.limit}} --quality={{$node['Pipeline Config'].json.quality}} --with-integrations"
+      },
+      "id": "yt-render",
+      "name": "Run HyperFrames Pipeline",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [920, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const fs = require('fs');\nconst path = require('path');\nconst root = $node['Pipeline Config'].json.automationRoot;\nconst queue = JSON.parse(fs.readFileSync(path.join(root, 'queue', 'topics.json'), 'utf8'));\nconst rendered = queue.items\n  .filter((i) => i.status === 'rendered' && i.output_file)\n  .sort((a, b) => new Date(b.rendered_at || 0) - new Date(a.rendered_at || 0));\nconst latest = rendered[0];\nif (!latest) throw new Error('No rendered video found in queue/topics.json');\nreturn [{\n  json: {\n    title: `${latest.hook} #shorts`,\n    description: `${latest.subhook}\\n\\n1. ${latest.beat_1_title}: ${latest.beat_1_body}\\n2. ${latest.beat_2_title}: ${latest.beat_2_body}\\n3. ${latest.beat_3_title}: ${latest.beat_3_body}\\n\\n${latest.cta_title} - ${latest.cta_body}`,\n    privacyStatus: $node['Pipeline Config'].json.youtubePrivacy || 'private',\n    filePath: path.join(root, latest.output_file),\n    slug: latest.slug\n  }\n}];"
+      },
+      "id": "yt-pick-latest",
+      "name": "Pick Latest Rendered MP4",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1160, 300]
+    },
+    {
+      "parameters": {
+        "fileSelector": "={{$json.filePath}}",
+        "options": {}
+      },
+      "id": "yt-read-file",
+      "name": "Read MP4 File",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [1400, 300]
+    },
+    {
+      "parameters": {
+        "resource": "video",
+        "operation": "upload",
+        "title": "={{$node['Pick Latest Rendered MP4'].json.title}}",
+        "regionCode": "US",
+        "categoryId": "28",
+        "options": {
+          "description": "={{$node['Pick Latest Rendered MP4'].json.description}}",
+          "privacyStatus": "={{$node['Pick Latest Rendered MP4'].json.privacyStatus}}"
+        }
+      },
+      "id": "yt-upload",
+      "name": "Upload to YouTube",
+      "type": "n8n-nodes-base.youTube",
+      "typeVersion": 1,
+      "position": [1640, 300],
+      "disabled": true
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [{ "node": "Pipeline Config", "type": "main", "index": 0 }]
+      ]
+    },
+    "Daily Schedule": {
+      "main": [
+        [{ "node": "Pipeline Config", "type": "main", "index": 0 }]
+      ]
+    },
+    "Pipeline Config": {
+      "main": [
+        [{ "node": "OpenSEO Keyword Check (Sandbox/Free $1)", "type": "main", "index": 0 }]
+      ]
+    },
+    "OpenSEO Keyword Check (Sandbox/Free $1)": {
+      "main": [
+        [{ "node": "OpenHiggsfield B-Roll (Optional Paid Key)", "type": "main", "index": 0 }]
+      ]
+    },
+    "OpenHiggsfield B-Roll (Optional Paid Key)": {
+      "main": [
+        [{ "node": "Run HyperFrames Pipeline", "type": "main", "index": 0 }]
+      ]
+    },
+    "Run HyperFrames Pipeline": {
+      "main": [
+        [{ "node": "Pick Latest Rendered MP4", "type": "main", "index": 0 }]
+      ]
+    },
+    "Pick Latest Rendered MP4": {
+      "main": [
+        [{ "node": "Read MP4 File", "type": "main", "index": 0 }]
+      ]
+    },
+    "Read MP4 File": {
+      "main": [
+        [{ "node": "Upload to YouTube", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": [
+    { "name": "hyperframes" },
+    { "name": "youtube-automation" }
+  ]
+}

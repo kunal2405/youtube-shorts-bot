@@ -1,0 +1,4 @@
+timestamp,slug,hook_type,category,duration_s,status,output_file
+2026-12-20T19:46:16.942Z,ai-workflow-3-steps,contrarian,"AI WORKFLOWS",12,rendered,renders/ai-workflow-3-steps.mp4
+2026-12-20T19:53:05.682941Z,ai-agent-mistakes,mistake,"AI AGENTS",26.0,rendered,renders/ai-agent-mistakes.mp4
+2026-12-20T19:53:05.682941Z,3-ai-time-savers,listicle,"AI TOOLS",25.4,rendered,renders/3-ai-time-savers.mp4
