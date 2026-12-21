@@ -524,50 +524,59 @@
       pngImg.src = pickPose("explain");
 
       const stageMoments = [
-        { t: 0.0, pose: "explain" },
-        { t: tS1, pose: "stressed" },
-        { t: tS2, pose: "thinking" },
-        { t: tS3, pose: "shocked" },
-        { t: tCtaStart, pose: "pointing" },
+        { t: 0.0, pose: "explain", x: 0, y: 0, scale: 1.0, rot: 0 },
+        { t: tS1, pose: "stressed", x: -120, y: 8, scale: 0.96, rot: -3 },
+        { t: tS2, pose: "thinking", x: 115, y: -4, scale: 1.0, rot: 3 },
+        { t: tS3, pose: "shocked", x: 0, y: -18, scale: 1.12, rot: -2 },
+        { t: tCtaStart, pose: "pointing", x: 40, y: -10, scale: 1.06, rot: 2 },
       ];
       for (const m of stageMoments) {
         tl.call(() => {
           pngImg.src = pickPose(m.pose);
         }, null, m.t);
-        tl.fromTo("#char-png-wrap", { scale: 0.94, y: 12 }, { scale: 1.02, y: 0, duration: 0.45, ease: "back.out(1.6)" }, m.t);
+        tl.to(
+          "#char-png-wrap",
+          { x: m.x, y: m.y, scale: m.scale, rotation: m.rot, duration: 0.55, ease: "power3.out" },
+          m.t
+        );
       }
       // Subtle continuous breathing
-      for (let t = 0; t < totalDuration - 1.2; t += 2.0) {
-        tl.to("#char-png-wrap", { y: -8, duration: 1.0, ease: "sine.inOut" }, t);
-        tl.to("#char-png-wrap", { y: 0, duration: 1.0, ease: "sine.inOut" }, t + 1.0);
+      for (let t = 0.6; t < totalDuration - 1.2; t += 2.0) {
+        tl.to("#char-png-img", { y: -10, duration: 1.0, ease: "sine.inOut" }, t);
+        tl.to("#char-png-img", { y: 0, duration: 1.0, ease: "sine.inOut" }, t + 1.0);
       }
     } else {
-      // Option 1: Animated 2D Vector Character
+      // Option 1: Animated 2D Vector Character with dynamic stage movement
       tl.set(["#prop-question", "#prop-alert", "#prop-spark"], { opacity: 0 });
-      // Hook: friendly wave
+      // Hook: center wave
+      tl.to("#char-svg-wrap", { x: 0, y: 0, scale: 1.0, rotation: 0, duration: 0.4, ease: "power3.out" }, 0);
       tl.to("#arm-right", { attr: { d: "M222 250 Q268 210 278 166" }, duration: 0.35 }, 0.1);
-      // 01 Stakes: worried brows + debt card prop
+      // 01 Stakes: slide left + lean
+      tl.to("#char-svg-wrap", { x: -120, scale: 0.95, rotation: -3, duration: 0.55, ease: "power3.out" }, tS1);
       tl.to("#prop-alert", { opacity: 1, y: -6, duration: 0.35 }, tS1);
       tl.to("#brow-left", { attr: { d: "M124 118 Q136 112 148 108" }, duration: 0.25 }, tS1);
       tl.to("#brow-right", { attr: { d: "M172 108 Q184 112 196 118" }, duration: 0.25 }, tS1);
       tl.to("#arm-right", { attr: { d: "M222 250 Q254 274 238 308" }, duration: 0.3 }, tS1);
       tl.to("#prop-alert", { opacity: 0, duration: 0.25 }, tS2 - 0.25);
 
-      // 02 Big Question: thinking pose + '?' prop
+      // 02 Big Question: slide right + thinking pose
+      tl.to("#char-svg-wrap", { x: 115, scale: 1.0, rotation: 3, duration: 0.55, ease: "power3.out" }, tS2);
       tl.to("#prop-question", { opacity: 1, y: -8, duration: 0.35 }, tS2);
       tl.to("#brow-left", { attr: { d: "M124 112 Q136 106 148 112" }, duration: 0.25 }, tS2);
       tl.to("#brow-right", { attr: { d: "M172 106 Q184 102 196 108" }, duration: 0.25 }, tS2);
       tl.to("#arm-right", { attr: { d: "M222 250 Q242 204 188 186" }, duration: 0.35 }, tS2);
       tl.to("#prop-question", { opacity: 0, duration: 0.25 }, tS3 - 0.25);
 
-      // 03 Head Fake: shocked raised brows + green growth spark
+      // 03 Head Fake: snap back center + zoom in
+      tl.to("#char-svg-wrap", { x: 0, scale: 1.12, rotation: -2, duration: 0.5, ease: "back.out(1.4)" }, tS3);
       tl.to("#prop-spark", { opacity: 1, y: -8, duration: 0.35 }, tS3);
       tl.to("#brow-left", { attr: { d: "M124 104 Q136 96 148 104" }, duration: 0.25 }, tS3);
       tl.to("#brow-right", { attr: { d: "M172 104 Q184 96 196 104" }, duration: 0.25 }, tS3);
       tl.to("#arm-right", { attr: { d: "M222 250 Q272 222 280 176" }, duration: 0.3 }, tS3);
       tl.to("#prop-spark", { opacity: 0, duration: 0.25 }, tBeatsEnd);
 
-      // 04 Re-Hook: confident smile + pointing
+      // 04 Re-Hook: step slightly right + confident pointing
+      tl.to("#char-svg-wrap", { x: 35, scale: 1.05, rotation: 2, duration: 0.5, ease: "power3.out" }, tCtaStart);
       tl.to("#brow-left", { attr: { d: "M124 112 Q136 106 148 112" }, duration: 0.25 }, tCtaStart);
       tl.to("#brow-right", { attr: { d: "M172 112 Q184 106 196 112" }, duration: 0.25 }, tCtaStart);
       tl.to("#arm-right", { attr: { d: "M222 250 Q268 200 282 156" }, duration: 0.35 }, tCtaStart);
