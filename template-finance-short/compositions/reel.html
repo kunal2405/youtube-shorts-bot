@@ -1,0 +1,350 @@
+<template>
+  <style>
+    #root {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      color: #f8fafc;
+      background:
+        radial-gradient(660px 660px at 20% 14%, rgba(34, 197, 94, 0.18), transparent 68%),
+        radial-gradient(660px 660px at 84% 80%, rgba(56, 189, 248, 0.16), transparent 68%),
+        #080c14;
+    }
+    .grid-bg {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+      background-size: 64px 64px;
+      pointer-events: none;
+    }
+    .progress-track {
+      position: absolute;
+      top: 72px;
+      left: 80px;
+      right: 80px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+    .progress-fill {
+      width: 100%;
+      height: 100%;
+      transform-origin: left center;
+      background: linear-gradient(90deg, var(--accent, #22c55e), var(--accent-2, #38bdf8));
+    }
+    .top-bar {
+      position: absolute;
+      top: 118px;
+      left: 80px;
+      right: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 28px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 25px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent, #22c55e);
+    }
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent, #22c55e);
+      box-shadow: 0 0 18px var(--accent, #22c55e);
+    }
+    .scene {
+      position: absolute;
+      inset: 210px 80px 340px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .hook-title {
+      font-size: 88px;
+      font-weight: 900;
+      line-height: 1.06;
+      letter-spacing: -0.04em;
+      margin-bottom: 28px;
+    }
+    .subhook {
+      font-size: 40px;
+      font-weight: 500;
+      color: #94a3b8;
+      line-height: 1.35;
+      margin-bottom: 48px;
+    }
+    .hero-metric {
+      padding: 40px 44px;
+      border-radius: 32px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 2px solid color-mix(in srgb, var(--accent, #22c55e) 45%, rgba(255, 255, 255, 0.12));
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .metric-label {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #94a3b8;
+      margin-bottom: 12px;
+    }
+    .metric-value {
+      font-size: 92px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      color: var(--accent, #22c55e);
+      font-variant-numeric: tabular-nums;
+    }
+    .chart-card {
+      margin-top: 28px;
+      padding: 36px;
+      border-radius: 32px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .cards-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+    .card {
+      padding: 36px 40px;
+      border-radius: 28px;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+    .card-num {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: var(--accent, #22c55e);
+      margin-bottom: 10px;
+    }
+    .card-title {
+      font-size: 44px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      margin-bottom: 10px;
+    }
+    .card-body {
+      font-size: 31px;
+      line-height: 1.35;
+      color: #cbd5e1;
+    }
+    .cta-box {
+      padding: 60px 52px;
+      border-radius: 38px;
+      text-align: center;
+      background: linear-gradient(145deg, rgba(34, 197, 94, 0.14), rgba(56, 189, 248, 0.14));
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    .cta-title {
+      font-size: 72px;
+      font-weight: 900;
+      letter-spacing: -0.035em;
+      line-height: 1.08;
+      margin-bottom: 22px;
+    }
+    .cta-body {
+      font-size: 36px;
+      color: #cbd5e1;
+      line-height: 1.35;
+    }
+    .caption-wrap {
+      position: absolute;
+      left: 72px;
+      right: 72px;
+      bottom: 185px;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .caption-pill {
+      max-width: 920px;
+      padding: 20px 34px;
+      border-radius: 24px;
+      background: rgba(7, 11, 20, 0.94);
+      border: 2px solid color-mix(in srgb, var(--accent, #22c55e) 55%, rgba(255, 255, 255, 0.16));
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+      font-size: 42px;
+      font-weight: 800;
+      line-height: 1.25;
+      text-align: center;
+      color: #f8fafc;
+      opacity: 0;
+    }
+  </style>
+
+  <div id="root" data-composition-id="reel" data-width="1080" data-height="1920" data-duration="{{DURATION}}">
+    <div class="grid-bg"></div>
+    <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
+
+    <div class="top-bar">
+      <div id="badge" class="pill"><span class="dot"></span><span>{{CATEGORY}}</span></div>
+    </div>
+
+    <div id="hook-scene" class="scene">
+      <h1 id="hook-title" class="hook-title">{{HOOK}}</h1>
+      <p id="subhook" class="subhook">{{SUBHOOK}}</p>
+      <div id="hero-metric" class="hero-metric">
+        <div class="metric-label">{{METRIC_LABEL}}</div>
+        <div id="metric-value" class="metric-value">{{METRIC_START_TEXT}}</div>
+      </div>
+    </div>
+
+    <div id="beats-scene" class="scene">
+      <div class="cards-stack">
+        <div id="beat-1" class="card">
+          <div class="card-num">{{BEAT_1_NUM}}</div>
+          <div class="card-title">{{BEAT_1_TITLE}}</div>
+          <div class="card-body">{{BEAT_1_BODY}}</div>
+        </div>
+        <div id="beat-2" class="card">
+          <div class="card-num">{{BEAT_2_NUM}}</div>
+          <div class="card-title">{{BEAT_2_TITLE}}</div>
+          <div class="card-body">{{BEAT_2_BODY}}</div>
+        </div>
+        <div id="beat-3" class="card">
+          <div class="card-num">{{BEAT_3_NUM}}</div>
+          <div class="card-title">{{BEAT_3_TITLE}}</div>
+          <div class="card-body">{{BEAT_3_BODY}}</div>
+        </div>
+      </div>
+      <div id="chart-card" class="chart-card">
+        <svg viewBox="0 0 840 220" width="100%" height="220">
+          <defs>
+            <linearGradient id="curveGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#38bdf8" />
+              <stop offset="100%" stop-color="#22c55e" />
+            </linearGradient>
+          </defs>
+          <line x1="20" y1="190" x2="820" y2="190" stroke="rgba(255,255,255,0.16)" stroke-width="2" />
+          <path
+            id="chart-line"
+            d="M 24 180 Q 260 170 440 120 T 812 24"
+            fill="none"
+            stroke="url(#curveGrad)"
+            stroke-width="8"
+            stroke-linecap="round"
+            stroke-dasharray="920"
+            stroke-dashoffset="920"
+          />
+        </svg>
+      </div>
+    </div>
+
+    <div id="cta-scene" class="scene">
+      <div id="cta-box" class="cta-box">
+        <div class="cta-title">{{CTA_TITLE}}</div>
+        <div class="cta-body">{{CTA_BODY}}</div>
+      </div>
+    </div>
+
+    <div class="caption-wrap">
+      <div id="caption-pill" class="caption-pill"></div>
+    </div>
+  </div>
+
+  <script>
+    const totalDuration = Number("{{DURATION}}") || 14;
+    const captions = {{CAPTIONS_JSON}};
+    const metricStart = Number("{{METRIC_START}}") || 0;
+    const metricEnd = Number("{{METRIC_END}}") || 10000;
+    const metricPrefix = "{{METRIC_PREFIX}}";
+    const metricSuffix = "{{METRIC_SUFFIX}}";
+
+    const tl = gsap.timeline({ paused: true });
+    gsap.set(["#hook-scene", "#beats-scene", "#cta-scene"], { opacity: 0 });
+    gsap.set(["#beat-1", "#beat-2", "#beat-3", "#chart-card"], { opacity: 0, y: 36 });
+    gsap.set("#cta-box", { opacity: 0, scale: 0.94, y: 24 });
+    gsap.set("#caption-pill", { opacity: 0, scale: 0.92, y: 12 });
+
+    const tHookEnd = Math.max(2.8, totalDuration * 0.25);
+    const tBeatsStart = tHookEnd + 0.35;
+    const tBeatsEnd = Math.max(tBeatsStart + 4.0, totalDuration * 0.8);
+    const beatSpan = (tBeatsEnd - tBeatsStart - 1.2) / 3;
+    const tCtaStart = tBeatsEnd + 0.35;
+    const tCtaOut = Math.max(tCtaStart + 0.8, totalDuration - 0.5);
+
+    tl.fromTo("#progress-fill", { scaleX: 0 }, { scaleX: 1, duration: Math.max(1, totalDuration - 0.2), ease: "none" }, 0);
+    tl.fromTo("#badge", { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 0.05);
+
+    // Hook + Animated Number Counter
+    tl.to("#hook-scene", { opacity: 1, duration: 0.01 }, 0.05);
+    tl.fromTo("#hook-title", { opacity: 0, y: 36 }, { opacity: 1, y: 0, duration: 0.5, ease: "power4.out" }, 0.08);
+    tl.fromTo("#subhook", { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 0.4);
+    tl.fromTo("#hero-metric", { opacity: 0, scale: 0.95 }, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(1.4)" }, 0.65);
+
+    const counterObj = { val: metricStart };
+    const metricEl = document.getElementById("metric-value");
+    tl.to(
+      counterObj,
+      {
+        val: metricEnd,
+        duration: Math.max(1.2, tHookEnd - 0.9),
+        ease: "power2.out",
+        onUpdate: () => {
+          if (metricEl) {
+            metricEl.textContent = `${metricPrefix}${Math.round(counterObj.val).toLocaleString("en-US")}${metricSuffix}`;
+          }
+        },
+      },
+      0.75
+    );
+    tl.to("#hook-scene", { opacity: 0, y: -28, duration: 0.35, ease: "power2.in" }, tHookEnd);
+
+    // 3 Value Beats + Animated SVG Growth Curve
+    tl.to("#beats-scene", { opacity: 1, duration: 0.01 }, tBeatsStart);
+    tl.to("#beat-1", { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, tBeatsStart + 0.1);
+    tl.to("#beat-2", { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, tBeatsStart + 0.1 + beatSpan);
+    tl.to("#beat-3", { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, tBeatsStart + 0.1 + beatSpan * 2);
+    tl.to("#chart-card", { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, tBeatsStart + 0.3 + beatSpan * 2);
+    tl.to("#chart-line", { strokeDashoffset: 0, duration: 1.2, ease: "power2.out" }, tBeatsStart + 0.4 + beatSpan * 2);
+    tl.to("#beats-scene", { opacity: 0, y: -28, duration: 0.4, ease: "power2.in" }, tBeatsEnd);
+
+    // CTA
+    tl.to("#cta-scene", { opacity: 1, duration: 0.01 }, tCtaStart);
+    tl.to("#cta-box", { opacity: 1, scale: 1, y: 0, duration: 0.5, ease: "power4.out" }, tCtaStart + 0.05);
+    tl.to("#cta-box", { opacity: 0, y: -16, duration: 0.35, ease: "power2.in" }, tCtaOut);
+
+    // Synced Captions
+    const captionEl = document.getElementById("caption-pill");
+    if (Array.isArray(captions) && captions.length > 0 && captionEl) {
+      for (const cue of captions) {
+        const start = Math.max(0, Number(cue.start) || 0);
+        const end = Math.max(start + 0.25, Number(cue.end) || start + 1.5);
+        const text = String(cue.text || "");
+        tl.call(() => {
+          captionEl.textContent = text;
+        }, null, start);
+        tl.fromTo(
+          "#caption-pill",
+          { opacity: 0, scale: 0.92, y: 12 },
+          { opacity: 1, scale: 1, y: 0, duration: 0.16, ease: "back.out(1.7)" },
+          start
+        );
+        tl.to("#caption-pill", { opacity: 0, y: -6, duration: 0.14, ease: "power2.in" }, Math.max(start + 0.18, end - 0.14));
+      }
+    }
+
+    window.__timelines["reel"] = tl;
+    tl.seek(0);
+  </script>
+</template>

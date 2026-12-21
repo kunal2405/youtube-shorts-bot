@@ -10,6 +10,15 @@ on:
         description: "Number of pending videos to render"
         required: false
         default: "1"
+      format:
+        description: "Video format to render (short, long, or all)"
+        required: false
+        default: "short"
+        type: choice
+        options:
+          - short
+          - long
+          - all
 
 permissions:
   contents: write
@@ -49,7 +58,8 @@ jobs:
           HIGGSFIELD_API_KEY: ${{ secrets.HIGGSFIELD_API_KEY }}
         run: |
           LIMIT="${{ github.event.inputs.limit || '1' }}"
-          bun scripts/pipeline.mjs --limit="${LIMIT}" --quality=looks --with-integrations
+          FORMAT="${{ github.event.inputs.format || 'short' }}"
+          bun scripts/pipeline.mjs --limit="${LIMIT}" --format="${FORMAT}" --quality=looks --with-integrations
 
       - name: Save rendered MP4 as GitHub Artifact
         uses: actions/upload-artifact@v4

@@ -24,6 +24,8 @@ const limit = limitArg ? Number.parseInt(limitArg.split("=")[1], 10) : 1;
 const dryRun = args.includes("--dry-run");
 const withIntegrations = args.includes("--with-integrations");
 const checkIntegrations = args.includes("--check-integrations");
+const formatArg = args.find((a) => a.startsWith("--format="));
+const targetFormat = formatArg ? formatArg.split("=")[1] : "all";
 const qualityArg = args.find((a) => a.startsWith("--quality="));
 const quality = qualityArg ? qualityArg.split("=")[1] : "looks";
 
@@ -127,10 +129,9 @@ function probeAudioDuration(audioPath) {
   return Number.isFinite(val) ? val : 12;
 }
 
-function generateEdgeTts(item, projectDir) {
-  const script = buildVoiceScript(item);
-  const audioPath = path.join(projectDir, "assets", "voiceover.mp3");
-  const vttPath = path.join(projectDir, "assets", "captions.vtt");
+function generateEdgeTtsFromText(script, item, projectDir, filePrefix = "voiceover") {
+  const audioPath = path.join(projectDir, "assets", `${filePrefix}.mp3`);
+  const vttPath = path.join(projectDir, "assets", `${filePrefix}.vtt`);
   fs.mkdirSync(path.dirname(audioPath), { recursive: true });
   const voice = item.voice || process.env.EDGE_TTS_VOICE || "en-US-AndrewNeural";
   execFileSync(
@@ -141,6 +142,10 @@ function generateEdgeTts(item, projectDir) {
   const audioDuration = probeAudioDuration(audioPath);
   const captions = fs.existsSync(vttPath) ? parseVtt(fs.readFileSync(vttPath, "utf8")) : [];
   return { audioPath, audioDuration, captions };
+}
+
+function generateEdgeTts(item, projectDir) {
+  return generateEdgeTtsFromText(buildVoiceScript(item), item, projectDir, "voiceover");
 }
 
 function muxAudioAndMusic({ videoPath, audioPath, outputPath, duration }) {
@@ -182,14 +187,24 @@ function muxAudioAndMusic({ videoPath, audioPath, outputPath, duration }) {
 }
 
 function fillTemplate(raw, item, duration, captions) {
+  const metricStart = Number(item.metric_start ?? 0);
+  const metricEnd = Number(item.metric_end ?? 10000);
+  const metricPrefix = item.metric_prefix ?? "$";
+  const metricSuffix = item.metric_suffix ?? "";
   const map = {
     "{{DURATION}}": String(duration ?? item.duration ?? 12),
     "{{CAPTIONS_JSON}}": JSON.stringify(captions || []),
-    "{{ACCENT}}": item.accent || "#38bdf8",
-    "{{ACCENT_2}}": item.accent2 || "#818cf8",
+    "{{ACCENT}}": item.accent || "#22c55e",
+    "{{ACCENT_2}}": item.accent2 || "#38bdf8",
     "{{CATEGORY}}": escapeHtml(item.category),
     "{{HOOK}}": escapeHtml(item.hook),
     "{{SUBHOOK}}": escapeHtml(item.subhook),
+    "{{METRIC_LABEL}}": escapeHtml(item.metric_label || "PROJECTED VALUE"),
+    "{{METRIC_START}}": String(metricStart),
+    "{{METRIC_END}}": String(metricEnd),
+    "{{METRIC_PREFIX}}": escapeHtml(metricPrefix),
+    "{{METRIC_SUFFIX}}": escapeHtml(metricSuffix),
+    "{{METRIC_START_TEXT}}": escapeHtml(`${metricPrefix}${metricStart.toLocaleString("en-US")}${metricSuffix}`),
     "{{BEAT_1_NUM}}": escapeHtml(item.beat_1_num),
     "{{BEAT_1_TITLE}}": escapeHtml(item.beat_1_title),
     "{{BEAT_1_BODY}}": escapeHtml(item.beat_1_body),
@@ -201,6 +216,12 @@ function fillTemplate(raw, item, duration, captions) {
     "{{BEAT_3_BODY}}": escapeHtml(item.beat_3_body),
     "{{CTA_TITLE}}": escapeHtml(item.cta_title),
     "{{CTA_BODY}}": escapeHtml(item.cta_body),
+    "{{SCENE_LABEL}}": escapeHtml(item.scene_label || item.category || "CHAPTER"),
+    "{{SCENE_TITLE}}": escapeHtml(item.scene_title || item.hook || ""),
+    "{{SCENE_SUBTITLE}}": escapeHtml(item.scene_subtitle || item.subhook || ""),
+    "{{POINT_1}}": escapeHtml(item.point_1 || ""),
+    "{{POINT_2}}": escapeHtml(item.point_2 || ""),
+    "{{POINT_3}}": escapeHtml(item.point_3 || ""),
   };
   let out = raw;
   for (const [key, val] of Object.entries(map)) {
@@ -255,11 +276,15 @@ async function main() {
   const weights = feedback.hook_type_weights || {};
 
   const pending = queue.items
-    .filter((item) => item.status === "pending")
+    .filter((item) => {
+      if (item.status !== "pending") return false;
+      const fmt = item.format || "short";
+      return targetFormat === "all" || fmt === targetFormat;
+    })
     .sort((a, b) => (weights[b.hook_type] ?? 1) - (weights[a.hook_type] ?? 1));
 
   if (pending.length === 0) {
-    console.log("No pending topics left in queue/topics.json.");
+    console.log(`No pending topics left for format="${targetFormat}" in queue/topics.json.`);
     return;
   }
 
@@ -268,13 +293,122 @@ async function main() {
   fs.mkdirSync(RENDERS_DIR, { recursive: true });
   ensureTrackerHeader();
 
-  const indexTpl = fs.readFileSync(path.join(TEMPLATE_DIR, "index.html"), "utf8");
-  const reelTpl = fs.readFileSync(path.join(TEMPLATE_DIR, "compositions", "reel.html"), "utf8");
-  const hfConfig = fs.readFileSync(path.join(TEMPLATE_DIR, "hyperframes.json"), "utf8");
-
   for (const item of batch) {
+    const itemFormat = item.format || "short";
     const score = weights[item.hook_type] ?? 1;
-    console.log(`\n[pipeline] Processing "${item.slug}" (hook_type=${item.hook_type}, weight=${score})`);
+    console.log(`\n[pipeline] Processing "${item.slug}" (format=${itemFormat}, hook_type=${item.hook_type}, weight=${score})`);
+
+    if (itemFormat === "long") {
+      const longTplDir = path.join(ROOT, "template-finance-long");
+      const longIndexTpl = fs.readFileSync(path.join(longTplDir, "index.html"), "utf8");
+      const longSceneTpl = fs.readFileSync(path.join(longTplDir, "compositions", "scene.html"), "utf8");
+      const longHfConfig = fs.readFileSync(path.join(longTplDir, "hyperframes.json"), "utf8");
+      const chapters = Array.isArray(item.chapters) && item.chapters.length > 0 ? item.chapters : [];
+      if (chapters.length === 0) {
+        throw new Error(`Long-form item "${item.slug}" has no chapters.`);
+      }
+
+      const chapterFiles = [];
+      let totalDuration = 0;
+      let anyVo = false;
+      let anyCaptions = false;
+
+      for (let idx = 0; idx < chapters.length; idx++) {
+        const ch = chapters[idx];
+        const chDir = path.join(BUILD_DIR, `${item.slug}-ch${idx + 1}`);
+        fs.mkdirSync(path.join(chDir, "compositions"), { recursive: true });
+        fs.writeFileSync(path.join(chDir, "hyperframes.json"), longHfConfig, "utf8");
+        fs.writeFileSync(
+          path.join(chDir, "meta.json"),
+          JSON.stringify({ id: `${item.slug}-ch${idx + 1}`, createdAt: new Date().toISOString() }, null, 2),
+          "utf8",
+        );
+
+        let chAudio = null;
+        let chDur = Number(ch.duration || 12);
+        let chCaptions = [];
+        const chScript = ch.narration || [ch.scene_title, ch.scene_subtitle, ch.point_1, ch.point_2, ch.point_3].filter(Boolean).join(". ");
+        try {
+          const tts = generateEdgeTtsFromText(chScript, item, chDir, "voiceover");
+          chAudio = tts.audioPath;
+          chDur = Math.max(8, Math.ceil((tts.audioDuration + 0.8) * 10) / 10);
+          chCaptions = tts.captions;
+          anyVo = true;
+          if (chCaptions.length > 0) anyCaptions = true;
+        } catch (err) {
+          console.warn(`[pipeline] Edge-TTS unavailable for chapter ${idx + 1} (${err.message}); using fallback.`);
+        }
+        if (chCaptions.length === 0) {
+          chCaptions = [{ start: 0.3, end: Math.max(1.5, chDur - 0.3), text: ch.scene_title || chScript.slice(0, 80) }];
+          anyCaptions = true;
+        }
+
+        const merged = { ...item, ...ch };
+        fs.writeFileSync(path.join(chDir, "index.html"), fillTemplate(longIndexTpl, merged, chDur, chCaptions), "utf8");
+        fs.writeFileSync(path.join(chDir, "compositions", "scene.html"), fillTemplate(longSceneTpl, merged, chDur, chCaptions), "utf8");
+
+        execFileSync("bun", [CLI_PATH, "lint", chDir], { stdio: "inherit" });
+        if (!dryRun) {
+          const rawCh = path.join(RENDERS_DIR, `${item.slug}.ch${idx + 1}.video.mp4`);
+          const muxCh = path.join(RENDERS_DIR, `${item.slug}.ch${idx + 1}.mp4`);
+          execFileSync(
+            "bun",
+            [CLI_PATH, "render", chDir, "--output", rawCh, "--fps", "30", "--quality", quality, "--workers", "1"],
+            { stdio: "inherit" },
+          );
+          muxAudioAndMusic({ videoPath: rawCh, audioPath: chAudio, outputPath: muxCh, duration: chDur });
+          if (fs.existsSync(rawCh)) fs.unlinkSync(rawCh);
+          chapterFiles.push(muxCh);
+        }
+        totalDuration += chDur;
+      }
+
+      if (dryRun) {
+        console.log(`[pipeline] Dry run enabled — skipping render/stitch for long-form ${item.slug}`);
+        continue;
+      }
+
+      const outputFile = path.join(RENDERS_DIR, `${item.slug}.mp4`);
+      const concatListPath = path.join(BUILD_DIR, `${item.slug}-concat.txt`);
+      fs.writeFileSync(
+        concatListPath,
+        chapterFiles.map((f) => `file '${f.replace(/\\/g, "/")}'`).join("\n") + "\n",
+        "utf8",
+      );
+      execFileSync("ffmpeg", ["-y", "-f", "concat", "-safe", "0", "-i", concatListPath, "-c", "copy", outputFile], {
+        stdio: "inherit",
+      });
+      for (const f of chapterFiles) {
+        if (fs.existsSync(f)) fs.unlinkSync(f);
+      }
+
+      const ts = new Date().toISOString();
+      item.status = "rendered";
+      item.duration = Number(totalDuration.toFixed(1));
+      item.has_voiceover = anyVo;
+      item.has_captions = anyCaptions;
+      item.rendered_at = ts;
+      item.output_file = path.relative(ROOT, outputFile);
+      feedback.history.push({
+        timestamp: ts,
+        slug: item.slug,
+        hook_type: item.hook_type,
+        category: item.category,
+        duration_s: item.duration,
+        output_file: item.output_file,
+      });
+      fs.appendFileSync(
+        TRACKER_PATH,
+        `${ts},${item.slug},${item.hook_type},"${item.category}",${item.duration},rendered,${item.output_file}\n`,
+        "utf8",
+      );
+      continue;
+    }
+
+    const tplDir = item.template === "finance-short" ? path.join(ROOT, "template-finance-short") : TEMPLATE_DIR;
+    const indexTpl = fs.readFileSync(path.join(tplDir, "index.html"), "utf8");
+    const reelTpl = fs.readFileSync(path.join(tplDir, "compositions", "reel.html"), "utf8");
+    const hfConfig = fs.readFileSync(path.join(tplDir, "hyperframes.json"), "utf8");
 
     const projectDir = path.join(BUILD_DIR, item.slug);
     fs.mkdirSync(path.join(projectDir, "compositions"), { recursive: true });
