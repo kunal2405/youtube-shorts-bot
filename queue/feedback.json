@@ -18,7 +18,7 @@
       "slug": "ai-agent-mistakes",
       "hook_type": "mistake",
       "category": "AI AGENTS",
-      "duration_s": 26.0,
+      "duration_s": 26,
       "has_voiceover": true,
       "has_captions": true,
       "output_file": "renders/ai-agent-mistakes.mp4"
@@ -32,6 +32,14 @@
       "has_voiceover": true,
       "has_captions": true,
       "output_file": "renders/3-ai-time-savers.mp4"
+    },
+    {
+      "timestamp": "2026-12-21T12:03:54.997Z",
+      "slug": "ai-prompts-vs-systems",
+      "hook_type": "contrarian",
+      "category": "AI AUTOMATION",
+      "duration_s": 12,
+      "output_file": "renders/ai-prompts-vs-systems.mp4"
     }
   ]
 }

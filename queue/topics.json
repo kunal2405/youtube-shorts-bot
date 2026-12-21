@@ -72,7 +72,7 @@
       "cta_body": "Bookmark for your next content sprint",
       "accent": "#f59e0b",
       "accent2": "#ec4899",
-      "duration": 26.0,
+      "duration": 26,
       "has_voiceover": true,
       "has_captions": true,
       "rendered_at": "2026-12-20T19:53:05.682941Z",
@@ -80,7 +80,7 @@
     },
     {
       "slug": "ai-prompts-vs-systems",
-      "status": "pending",
+      "status": "rendered",
       "hook_type": "contrarian",
       "category": "AI AUTOMATION",
       "hook": "Prompts won't save you hours. Systems will.",
@@ -98,7 +98,9 @@
       "cta_body": "Follow for daily AI automation systems",
       "accent": "#38bdf8",
       "accent2": "#a78bfa",
-      "duration": 12
+      "duration": 12,
+      "rendered_at": "2026-12-21T12:03:54.997Z",
+      "output_file": "renders/ai-prompts-vs-systems.mp4"
     }
   ]
 }
