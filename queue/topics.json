@@ -244,7 +244,7 @@
       "slug": "car-payment-opportunity-cost",
       "format": "short",
       "template": "finance-short",
-      "status": "pending",
+      "status": "rendered",
       "hook_type": "dopamine_loop",
       "category": "SMART MONEY",
       "hook": "The $600 Car Payment Trap",
@@ -268,7 +268,11 @@
       "cta_body": "Next: the 3-number test before buying any car.",
       "accent": "#22c55e",
       "accent2": "#38bdf8",
-      "duration": 16
+      "duration": 43.2,
+      "has_voiceover": true,
+      "has_captions": true,
+      "rendered_at": "2026-12-21T21:50:39.368Z",
+      "output_file": "renders/car-payment-opportunity-cost.mp4"
     },
     {
       "slug": "raise-lifestyle-creep-fix",
