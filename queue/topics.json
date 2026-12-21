@@ -176,7 +176,7 @@
       "slug": "paycheck-50-30-20-rule",
       "format": "short",
       "template": "finance-short",
-      "status": "pending",
+      "status": "rendered",
       "hook_type": "listicle",
       "category": "MONEY SYSTEMS",
       "hook": "Why Most Budgets Fail in 14 Days",
@@ -200,7 +200,11 @@
       "cta_body": "Follow for tomorrow's 3-account setup.",
       "accent": "#38bdf8",
       "accent2": "#22c55e",
-      "duration": 14
+      "duration": 31.3,
+      "has_voiceover": true,
+      "has_captions": true,
+      "rendered_at": "2026-12-21T15:20:17.255Z",
+      "output_file": "renders/paycheck-50-30-20-rule.mp4"
     },
     {
       "slug": "how-compound-interest-actually-works-long",

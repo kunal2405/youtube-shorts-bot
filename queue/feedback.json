@@ -65,6 +65,14 @@
       "category": "PERSONAL FINANCE",
       "duration_s": 37.2,
       "output_file": "renders/credit-card-minimum-trap.mp4"
+    },
+    {
+      "timestamp": "2026-12-21T15:20:17.255Z",
+      "slug": "paycheck-50-30-20-rule",
+      "hook_type": "listicle",
+      "category": "MONEY SYSTEMS",
+      "duration_s": 31.3,
+      "output_file": "renders/paycheck-50-30-20-rule.mp4"
     }
   ]
 }
