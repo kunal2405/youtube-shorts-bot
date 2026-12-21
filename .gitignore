@@ -6,3 +6,5 @@ node_modules/
 *.log
 .DS_Store
 youtube-shorts-bot-ready.zip
+assets/character/*.jpeg
+assets/character/*.jpg
