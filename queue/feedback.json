@@ -48,6 +48,14 @@
       "category": "AI AUTOMATION",
       "duration_s": 28.3,
       "output_file": "renders/ai-prompts-vs-systems.mp4"
+    },
+    {
+      "timestamp": "2026-12-21T13:22:16.695Z",
+      "slug": "100-a-month-compounding",
+      "hook_type": "contrarian",
+      "category": "INVESTING MATH",
+      "duration_s": 31.5,
+      "output_file": "renders/100-a-month-compounding.mp4"
     }
   ]
 }

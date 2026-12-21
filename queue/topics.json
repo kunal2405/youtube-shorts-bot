@@ -137,7 +137,7 @@
       "slug": "100-a-month-compounding",
       "format": "short",
       "template": "finance-short",
-      "status": "pending",
+      "status": "rendered",
       "hook_type": "contrarian",
       "category": "INVESTING MATH",
       "hook": "$100/Month Doesn't Sound Like Much...",
@@ -160,7 +160,11 @@
       "cta_body": "Follow for daily 2D finance breakdowns",
       "accent": "#22c55e",
       "accent2": "#38bdf8",
-      "duration": 14
+      "duration": 31.5,
+      "has_voiceover": true,
+      "has_captions": true,
+      "rendered_at": "2026-12-21T13:22:16.695Z",
+      "output_file": "renders/100-a-month-compounding.mp4"
     },
     {
       "slug": "paycheck-50-30-20-rule",
