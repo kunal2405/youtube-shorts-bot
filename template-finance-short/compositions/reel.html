@@ -69,10 +69,47 @@
     }
     .scene {
       position: absolute;
-      inset: 210px 80px 340px;
+      inset: 195px 80px 760px;
       display: flex;
       flex-direction: column;
       justify-content: center;
+    }
+    .character-stage {
+      position: absolute;
+      left: 80px;
+      right: 80px;
+      bottom: 330px;
+      height: 420px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 12;
+    }
+    .character-glow {
+      position: absolute;
+      bottom: 12px;
+      width: 440px;
+      height: 120px;
+      border-radius: 50%;
+      background: radial-gradient(circle, color-mix(in srgb, var(--accent, #22c55e) 38%, transparent), transparent 72%);
+      filter: blur(18px);
+    }
+    #char-svg-wrap,
+    #char-png-wrap {
+      position: relative;
+      width: 400px;
+      height: 400px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      transform-origin: bottom center;
+    }
+    #char-png-img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 18px 36px rgba(0, 0, 0, 0.55));
     }
     .hook-title {
       font-size: 88px;
@@ -323,6 +360,58 @@
       </div>
     </div>
 
+    <div class="character-stage">
+      <div class="character-glow"></div>
+      <div id="char-svg-wrap">
+        <svg id="char-svg" viewBox="0 0 320 340" width="380" height="400">
+          <!-- Floating finance props -->
+          <g id="prop-question" opacity="0">
+            <circle cx="255" cy="78" r="26" fill="#0f172a" stroke="#38bdf8" stroke-width="4" />
+            <text x="255" y="89" text-anchor="middle" fill="#38bdf8" font-size="32" font-weight="900">?</text>
+          </g>
+          <g id="prop-alert" opacity="0">
+            <rect x="228" y="54" width="66" height="44" rx="10" fill="#ef4444" stroke="#fca5a5" stroke-width="3" />
+            <line x1="236" y1="68" x2="286" y2="68" stroke="#fecaca" stroke-width="4" />
+            <text x="261" y="90" text-anchor="middle" fill="#fff" font-size="16" font-weight="800">24% APR</text>
+          </g>
+          <g id="prop-spark" opacity="0">
+            <path d="M245 96 L262 64 L278 78 L294 42" fill="none" stroke="#22c55e" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="294" cy="42" r="6" fill="#22c55e" />
+          </g>
+
+          <!-- Torso & Hoodie -->
+          <path d="M88 334 C88 242 114 216 160 216 C206 216 232 242 232 334 Z" fill="#1e293b" stroke="#38bdf8" stroke-width="4" />
+          <path d="M138 220 L160 258 L182 220" fill="none" stroke="#22c55e" stroke-width="5" stroke-linecap="round" />
+
+          <!-- Arms (animated per pose) -->
+          <path id="arm-left" d="M98 250 Q58 278 76 314" fill="none" stroke="#38bdf8" stroke-width="14" stroke-linecap="round" />
+          <path id="arm-right" d="M222 250 Q268 232 276 196" fill="none" stroke="#38bdf8" stroke-width="14" stroke-linecap="round" />
+
+          <!-- Head -->
+          <g id="char-head">
+            <circle cx="160" cy="140" r="64" fill="#fde68a" stroke="#f59e0b" stroke-width="4" />
+            <!-- Hair -->
+            <path d="M98 130 C102 74 218 70 222 130 C200 102 122 102 98 130 Z" fill="#0f172a" />
+            <!-- Eyebrows -->
+            <path id="brow-left" d="M124 114 Q136 108 148 114" fill="none" stroke="#0f172a" stroke-width="5" stroke-linecap="round" />
+            <path id="brow-right" d="M172 114 Q184 108 196 114" fill="none" stroke="#0f172a" stroke-width="5" stroke-linecap="round" />
+            <!-- Eyes -->
+            <g id="char-eyes">
+              <circle cx="136" cy="134" r="7" fill="#0f172a" />
+              <circle cx="184" cy="134" r="7" fill="#0f172a" />
+              <circle cx="138" cy="132" r="2.2" fill="#fff" />
+              <circle cx="186" cy="132" r="2.2" fill="#fff" />
+            </g>
+            <!-- Mouth (talking oscillation) -->
+            <ellipse id="char-mouth" cx="160" cy="168" rx="14" ry="5" fill="#0f172a" />
+          </g>
+        </svg>
+      </div>
+      <div id="char-png-wrap" style="display: none;">
+        <img id="char-png-img" src="" alt="AI Character" />
+      </div>
+    </div>
+
     <div class="caption-wrap">
       <div id="caption-pill" class="caption-pill"></div>
     </div>
@@ -331,6 +420,8 @@
   <script>
     const totalDuration = Number("{{DURATION}}") || 14;
     const captions = {{CAPTIONS_JSON}};
+    const charMode = "{{CHARACTER_MODE}}" || "svg";
+    const charPoses = {{CHARACTER_POSES_JSON}};
     const metricStart = Number("{{METRIC_START}}") || 0;
     const metricEnd = Number("{{METRIC_END}}") || 10000;
     const metricPrefix = "{{METRIC_PREFIX}}";
@@ -417,6 +508,82 @@
           start
         );
         tl.to("#caption-pill", { opacity: 0, y: -6, duration: 0.14, ease: "power2.in" }, Math.max(start + 0.18, end - 0.14));
+      }
+    }
+
+    // Character animation (Option 1 SVG + Option 2 Custom PNGs)
+    const svgWrap = document.getElementById("char-svg-wrap");
+    const pngWrap = document.getElementById("char-png-wrap");
+    const pngImg = document.getElementById("char-png-img");
+    const usePng = charMode === "png" && charPoses && Object.keys(charPoses).length > 0;
+
+    if (usePng && svgWrap && pngWrap && pngImg) {
+      svgWrap.style.display = "none";
+      pngWrap.style.display = "flex";
+      const pickPose = (key) => charPoses[key] || charPoses.explain || Object.values(charPoses)[0];
+      pngImg.src = pickPose("explain");
+
+      const stageMoments = [
+        { t: 0.0, pose: "explain" },
+        { t: tS1, pose: "stressed" },
+        { t: tS2, pose: "thinking" },
+        { t: tS3, pose: "shocked" },
+        { t: tCtaStart, pose: "pointing" },
+      ];
+      for (const m of stageMoments) {
+        tl.call(() => {
+          pngImg.src = pickPose(m.pose);
+        }, null, m.t);
+        tl.fromTo("#char-png-wrap", { scale: 0.94, y: 12 }, { scale: 1.02, y: 0, duration: 0.45, ease: "back.out(1.6)" }, m.t);
+      }
+      // Subtle continuous breathing
+      for (let t = 0; t < totalDuration - 1.2; t += 2.0) {
+        tl.to("#char-png-wrap", { y: -8, duration: 1.0, ease: "sine.inOut" }, t);
+        tl.to("#char-png-wrap", { y: 0, duration: 1.0, ease: "sine.inOut" }, t + 1.0);
+      }
+    } else {
+      // Option 1: Animated 2D Vector Character
+      tl.set(["#prop-question", "#prop-alert", "#prop-spark"], { opacity: 0 });
+      // Hook: friendly wave
+      tl.to("#arm-right", { attr: { d: "M222 250 Q268 210 278 166" }, duration: 0.35 }, 0.1);
+      // 01 Stakes: worried brows + debt card prop
+      tl.to("#prop-alert", { opacity: 1, y: -6, duration: 0.35 }, tS1);
+      tl.to("#brow-left", { attr: { d: "M124 118 Q136 112 148 108" }, duration: 0.25 }, tS1);
+      tl.to("#brow-right", { attr: { d: "M172 108 Q184 112 196 118" }, duration: 0.25 }, tS1);
+      tl.to("#arm-right", { attr: { d: "M222 250 Q254 274 238 308" }, duration: 0.3 }, tS1);
+      tl.to("#prop-alert", { opacity: 0, duration: 0.25 }, tS2 - 0.25);
+
+      // 02 Big Question: thinking pose + '?' prop
+      tl.to("#prop-question", { opacity: 1, y: -8, duration: 0.35 }, tS2);
+      tl.to("#brow-left", { attr: { d: "M124 112 Q136 106 148 112" }, duration: 0.25 }, tS2);
+      tl.to("#brow-right", { attr: { d: "M172 106 Q184 102 196 108" }, duration: 0.25 }, tS2);
+      tl.to("#arm-right", { attr: { d: "M222 250 Q242 204 188 186" }, duration: 0.35 }, tS2);
+      tl.to("#prop-question", { opacity: 0, duration: 0.25 }, tS3 - 0.25);
+
+      // 03 Head Fake: shocked raised brows + green growth spark
+      tl.to("#prop-spark", { opacity: 1, y: -8, duration: 0.35 }, tS3);
+      tl.to("#brow-left", { attr: { d: "M124 104 Q136 96 148 104" }, duration: 0.25 }, tS3);
+      tl.to("#brow-right", { attr: { d: "M172 104 Q184 96 196 104" }, duration: 0.25 }, tS3);
+      tl.to("#arm-right", { attr: { d: "M222 250 Q272 222 280 176" }, duration: 0.3 }, tS3);
+      tl.to("#prop-spark", { opacity: 0, duration: 0.25 }, tBeatsEnd);
+
+      // 04 Re-Hook: confident smile + pointing
+      tl.to("#brow-left", { attr: { d: "M124 112 Q136 106 148 112" }, duration: 0.25 }, tCtaStart);
+      tl.to("#brow-right", { attr: { d: "M172 112 Q184 106 196 112" }, duration: 0.25 }, tCtaStart);
+      tl.to("#arm-right", { attr: { d: "M222 250 Q268 200 282 156" }, duration: 0.35 }, tCtaStart);
+
+      // Continuous talking mouth + head bob + eye blinks
+      for (let t = 0.2; t < totalDuration - 0.6; t += 0.28) {
+        tl.to("#char-mouth", { attr: { ry: 11, rx: 12 }, duration: 0.14, ease: "sine.inOut" }, t);
+        tl.to("#char-mouth", { attr: { ry: 4, rx: 14 }, duration: 0.14, ease: "sine.inOut" }, t + 0.14);
+      }
+      for (let t = 0; t < totalDuration - 1.5; t += 1.8) {
+        tl.to("#char-svg-wrap", { y: -8, duration: 0.9, ease: "sine.inOut" }, t);
+        tl.to("#char-svg-wrap", { y: 0, duration: 0.9, ease: "sine.inOut" }, t + 0.9);
+      }
+      for (let t = 1.6; t < totalDuration - 0.5; t += 3.2) {
+        tl.to("#char-eyes", { scaleY: 0.1, transformOrigin: "center center", duration: 0.08 }, t);
+        tl.to("#char-eyes", { scaleY: 1, duration: 0.08 }, t + 0.1);
       }
     }
 

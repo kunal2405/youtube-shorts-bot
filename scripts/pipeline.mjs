@@ -186,7 +186,28 @@ function muxAudioAndMusic({ videoPath, audioPath, outputPath, duration }) {
   );
 }
 
-function fillTemplate(raw, item, duration, captions) {
+function loadCharacterAssets(projectDir) {
+  const charSrcDir = path.join(ROOT, "assets", "character");
+  const poseNames = ["explain", "stressed", "thinking", "shocked", "pointing"];
+  const poses = {};
+  if (fs.existsSync(charSrcDir)) {
+    for (const name of poseNames) {
+      const file = path.join(charSrcDir, `${name}.png`);
+      if (fs.existsSync(file)) {
+        const destDir = path.join(projectDir, "assets", "character");
+        fs.mkdirSync(destDir, { recursive: true });
+        fs.copyFileSync(file, path.join(destDir, `${name}.png`));
+        poses[name] = `assets/character/${name}.png`;
+      }
+    }
+  }
+  return {
+    mode: Object.keys(poses).length > 0 ? "png" : "svg",
+    poses,
+  };
+}
+
+function fillTemplate(raw, item, duration, captions, character = { mode: "svg", poses: {} }) {
   const metricStart = Number(item.metric_start ?? 0);
   const metricEnd = Number(item.metric_end ?? 10000);
   const metricPrefix = item.metric_prefix ?? "$";
@@ -194,6 +215,8 @@ function fillTemplate(raw, item, duration, captions) {
   const map = {
     "{{DURATION}}": String(duration ?? item.duration ?? 12),
     "{{CAPTIONS_JSON}}": JSON.stringify(captions || []),
+    "{{CHARACTER_MODE}}": character.mode || "svg",
+    "{{CHARACTER_POSES_JSON}}": JSON.stringify(character.poses || {}),
     "{{ACCENT}}": item.accent || "#22c55e",
     "{{ACCENT_2}}": item.accent2 || "#38bdf8",
     "{{CATEGORY}}": escapeHtml(item.category),
@@ -453,8 +476,9 @@ async function main() {
       captions = buildFallbackCaptions(item, duration);
     }
 
-    fs.writeFileSync(path.join(projectDir, "index.html"), fillTemplate(indexTpl, item, duration, captions), "utf8");
-    fs.writeFileSync(path.join(projectDir, "compositions", "reel.html"), fillTemplate(reelTpl, item, duration, captions), "utf8");
+    const character = loadCharacterAssets(projectDir);
+    fs.writeFileSync(path.join(projectDir, "index.html"), fillTemplate(indexTpl, item, duration, captions, character), "utf8");
+    fs.writeFileSync(path.join(projectDir, "compositions", "reel.html"), fillTemplate(reelTpl, item, duration, captions, character), "utf8");
 
     if (integrations) {
       const brollResult = await generateBroll({
