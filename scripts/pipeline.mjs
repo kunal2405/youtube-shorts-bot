@@ -133,15 +133,34 @@ function generateEdgeTtsFromText(script, item, projectDir, filePrefix = "voiceov
   const audioPath = path.join(projectDir, "assets", `${filePrefix}.mp3`);
   const vttPath = path.join(projectDir, "assets", `${filePrefix}.vtt`);
   fs.mkdirSync(path.dirname(audioPath), { recursive: true });
-  const voice = item.voice || process.env.EDGE_TTS_VOICE || "en-US-AndrewNeural";
-  execFileSync(
-    "edge-tts",
-    ["--voice", voice, "--text", script, "--write-media", audioPath, "--write-subtitles", vttPath],
-    { stdio: "inherit" },
-  );
-  const audioDuration = probeAudioDuration(audioPath);
-  const captions = fs.existsSync(vttPath) ? parseVtt(fs.readFileSync(vttPath, "utf8")) : [];
-  return { audioPath, audioDuration, captions };
+  const voices = [
+    item.voice || process.env.EDGE_TTS_VOICE || "en-US-AndrewNeural",
+    "en-US-GuyNeural",
+    "en-US-AriaNeural",
+  ];
+  let lastErr = null;
+  for (const voice of voices) {
+    try {
+      execFileSync(
+        "edge-tts",
+        ["--voice", voice, "--text", script, "--write-media", audioPath, "--write-subtitles", vttPath],
+        { stdio: "inherit" },
+      );
+      const audioDuration = probeAudioDuration(audioPath);
+      const captions = fs.existsSync(vttPath) ? parseVtt(fs.readFileSync(vttPath, "utf8")) : [];
+      return { audioPath, audioDuration, captions };
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  try {
+    console.warn("[pipeline] Edge-TTS failed on all voices; falling back to gTTS...");
+    execFileSync("gtts-cli", [script, "--lang", "en", "--output", audioPath], { stdio: "inherit" });
+    const audioDuration = probeAudioDuration(audioPath);
+    return { audioPath, audioDuration, captions: [] };
+  } catch {
+    throw lastErr;
+  }
 }
 
 function generateEdgeTts(item, projectDir) {
