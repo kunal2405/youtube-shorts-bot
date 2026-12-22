@@ -278,7 +278,7 @@
       "slug": "raise-lifestyle-creep-fix",
       "format": "short",
       "template": "finance-short",
-      "status": "pending",
+      "status": "rendered",
       "hook_type": "dopamine_loop",
       "category": "INCOME GROWTH",
       "hook": "Why Raises Never Make People Rich",
@@ -302,7 +302,11 @@
       "cta_body": "Follow for daily 2D finance systems.",
       "accent": "#38bdf8",
       "accent2": "#22c55e",
-      "duration": 16
+      "duration": 37.8,
+      "has_voiceover": true,
+      "has_captions": true,
+      "rendered_at": "2026-12-22T20:02:38.971Z",
+      "output_file": "renders/raise-lifestyle-creep-fix.mp4"
     },
     {
       "slug": "how-compound-interest-actually-works-long",

@@ -89,6 +89,14 @@
       "category": "SMART MONEY",
       "duration_s": 43.2,
       "output_file": "renders/car-payment-opportunity-cost.mp4"
+    },
+    {
+      "timestamp": "2026-12-22T20:02:38.971Z",
+      "slug": "raise-lifestyle-creep-fix",
+      "hook_type": "dopamine_loop",
+      "category": "INCOME GROWTH",
+      "duration_s": 37.8,
+      "output_file": "renders/raise-lifestyle-creep-fix.mp4"
     }
   ]
 }
