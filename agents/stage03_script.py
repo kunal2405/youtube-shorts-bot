@@ -1,0 +1,127 @@
+"""Stage 03: Script Writer, Hooks & Fact Checker (5 agents)."""
+
+from __future__ import annotations
+
+import re
+from typing import Any, Callable
+
+from agents.db import DatabaseClient
+from agents.llm_client import generate_json
+
+
+def _slugify(text: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    return (slug[:48] or "finance-story").strip("-")
+
+
+def style_learner(context: dict[str, Any]) -> dict[str, str]:
+    """Agent 1: Extracts tone, word cadence, and hook style from knowledge/."""
+    kf = context.get("knowledge_files", {})
+    return {
+        "tone.style": kf.get("brand-voice/01-tone.md", "simple, vivid, story-first"),
+        "words.style": kf.get("brand-voice/02-words.md", "short 6-12 word sentences, concrete dollars"),
+        "hook.style": kf.get("hooks/01-curiosity-gap.md", "curiosity gap + human dilemma"),
+    }
+
+
+def script_writer(
+    topic: dict[str, Any],
+    decoded_format: dict[str, Any],
+    style_profile: dict[str, str],
+    llm_fn: Callable[[str, dict[str, Any]], dict[str, Any]],
+) -> dict[str, Any]:
+    """Agent 2: Drafts a 35-55s illustrated US personal finance story script."""
+    schema = {
+        "hook": "str",
+        "subhook": "str",
+        "beat_1_title": "str",
+        "beat_1_body": "str",
+        "beat_2_title": "str",
+        "beat_2_body": "str",
+        "beat_3_title": "str",
+        "beat_3_body": "str",
+        "cta_title": "str",
+        "cta_body": "str",
+    }
+    prompt = (
+        f"Write a 45s US Personal Finance illustrated story script on '{topic.get('topic')}'. "
+        f"Use format {decoded_format} and style {style_profile}. "
+        "Include a relatable character dilemma, the hidden money rule, and 3 clear beats."
+    )
+    script = llm_fn(prompt, schema)
+    script.setdefault("slug", _slugify(str(topic.get("topic", "finance-story"))))
+    script.setdefault("category", "FINANCE STORY")
+    script.setdefault("hook_type", decoded_format.get("hook_style", "story_open"))
+    return script
+
+
+def hook_generator(
+    topic: dict[str, Any],
+    script: dict[str, Any],
+    llm_fn: Callable[[str, dict[str, Any]], dict[str, Any]],
+) -> list[str]:
+    """Agent 3: Generates multiple scroll-stopping hook variations."""
+    schema = {"hooks": ["str"], "best_index": "int"}
+    prompt = f"Generate 5 short-form opening hooks for topic '{topic.get('topic')}' and script '{script.get('hook')}'."
+    res = llm_fn(prompt, schema)
+    hooks = res.get("hooks") or [str(script.get("hook", "Stop losing money silently."))]
+    return [str(h) for h in hooks]
+
+
+def hook_scorer(hooks: list[str], feedback_weights: dict[str, float] | None = None) -> str:
+    """Agent 4: Scores hooks on curiosity, clarity, and number/tension cues."""
+    del feedback_weights
+    if not hooks:
+        return "Here is the money rule nobody told you."
+
+    def _score(h: str) -> tuple[int, int]:
+        has_num = 1 if re.search(r"\$?\d+", h) else 0
+        concise = 1 if 4 <= len(h.split()) <= 14 else 0
+        return (has_num + concise, -len(h))
+
+    return max(hooks, key=_score)
+
+
+def fact_checker(
+    db: DatabaseClient,
+    script: dict[str, Any],
+    llm_fn: Callable[[str, dict[str, Any]], dict[str, Any]],
+) -> dict[str, Any]:
+    """Agent 5: Verifies financial claims and triggers Safeguard #3 on high-risk or invalid output."""
+    schema = {"risk_level": "low|medium|high", "flagged_claims": ["str"], "notes": "str"}
+    prompt = f"Fact-check all US financial, tax, APY, or IRS claims in this script: {script}"
+    try:
+        check = llm_fn(prompt, schema)
+    except Exception as exc:
+        db.set_pause_state(True, "risky_claim")
+        return {"risk_level": "high", "flagged_claims": [f"Fact-check error: {exc}"], "notes": "Halted safely"}
+
+    risk = str(check.get("risk_level", "")).lower()
+    if risk not in {"low", "medium"}:
+        db.set_pause_state(True, "risky_claim")
+        check["risk_level"] = "high"
+    return check
+
+
+def run_stage_03(
+    db: DatabaseClient,
+    topic: dict[str, Any],
+    decoded_format: dict[str, Any],
+    context: dict[str, Any],
+    llm_fn: Callable[[str, dict[str, Any]], dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Run all 5 Stage 03 Script Writer & Hooks agents."""
+    fn = llm_fn or generate_json
+    style_profile = style_learner(context)
+    script = script_writer(topic, decoded_format, style_profile, fn)
+    hooks = hook_generator(topic, script, fn)
+    winning_hook = hook_scorer(hooks)
+    script["hook"] = winning_hook
+    fact_check = fact_checker(db, script, fn)
+    approved_for_render = fact_check.get("risk_level") in {"low", "medium"}
+    return {
+        "approved_for_render": approved_for_render,
+        "script": script,
+        "winning_hook": winning_hook,
+        "fact_check": fact_check,
+    }
