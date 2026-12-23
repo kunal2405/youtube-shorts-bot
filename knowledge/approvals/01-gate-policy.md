@@ -1,0 +1,1 @@
+# Approval Gate Policy\nEvery video requires 1 explicit Telegram Approve tap before any upload.\n

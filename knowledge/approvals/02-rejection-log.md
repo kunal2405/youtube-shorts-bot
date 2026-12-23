@@ -1,0 +1,1 @@
+# Rejection Log\nRejected renders append feedback here so Stage 03 Style Learner adapts.\n

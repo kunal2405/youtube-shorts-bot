@@ -1,0 +1,1 @@
+# Platform Specs\n1080x1920 MP4, H.264, 30fps, -14 LUFS audio normalization.\n

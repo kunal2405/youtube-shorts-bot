@@ -1,0 +1,1 @@
+# Example: HYSA vs Checking\nCharacter leaves $15k in 0.01% checking; loses $600/yr silently; moves to 4%+ HYSA.\n

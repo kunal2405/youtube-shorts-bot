@@ -1,0 +1,1 @@
+# Disclaimer Rule\nInclude concise educational framing: "Educational story, not personal financial advice."\n

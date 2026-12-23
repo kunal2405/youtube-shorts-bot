@@ -1,0 +1,8 @@
+{
+  "provider": "edge-tts",
+  "voice": "en-US-AndrewNeural",
+  "fallback_voices": ["en-US-GuyNeural", "en-US-AriaNeural"],
+  "rate": "+4%",
+  "pitch": "+0Hz",
+  "style": "storytelling_conversational"
+}

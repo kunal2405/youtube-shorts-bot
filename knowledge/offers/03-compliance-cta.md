@@ -1,0 +1,1 @@
+# Educational Framing\nAlways frame CTAs as educational checklists or follow-ups, never paid advisory services.\n

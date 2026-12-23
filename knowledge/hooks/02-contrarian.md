@@ -1,0 +1,1 @@
+# Contrarian Hooks\n"Paying off your 3% mortgage early might actually cost you $180,000."\n

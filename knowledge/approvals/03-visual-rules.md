@@ -1,0 +1,1 @@
+# Visual Approval Rules\nCheck that captions do not overlap the bottom-right platform UI safe zone.\n

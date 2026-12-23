@@ -1,0 +1,1 @@
+# Posting Windows (US)\nBest slots: 08:30 EST, 12:15 EST, 17:30 EST, 20:00 EST.\n

@@ -1,0 +1,1 @@
+# Retention Target\nAim for >75% 3-second hold rate and >55% full completion on 35-55s stories.\n

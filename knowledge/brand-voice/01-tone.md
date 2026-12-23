@@ -1,0 +1,1 @@
+# Voice Guidelines\nSimple, vivid, story-first US English. No jargon without an instant plain-English analogy.\n

@@ -1,0 +1,1 @@
+# Forbidden Phrases\nNever say "guaranteed returns", "financial advice", "get rich quick", or "you must buy".\n

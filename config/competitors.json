@@ -1,0 +1,14 @@
+{
+  "market": "US",
+  "max_profiles": 8,
+  "channels": [
+    {"name": "Nischa", "channel_id": "UC_placeholder_1", "focus": "personal_finance_story"},
+    {"name": "Humphrey Yang", "channel_id": "UC_placeholder_2", "focus": "visual_money_explainers"},
+    {"name": "Vivian Tu", "channel_id": "UC_placeholder_3", "focus": "your_rich_bff_hooks"},
+    {"name": "Austin Hankwitz", "channel_id": "UC_placeholder_4", "focus": "us_investing_shorts"},
+    {"name": "Graham Stephan", "channel_id": "UC_placeholder_5", "focus": "credit_and_housing"},
+    {"name": "Mark Tilbury", "channel_id": "UC_placeholder_6", "focus": "wealth_mindset_stories"},
+    {"name": "Caleb Hammer", "channel_id": "UC_placeholder_7", "focus": "debt_wake_up_calls"},
+    {"name": "Tori Dunlap", "channel_id": "UC_placeholder_8", "focus": "salary_and_saving"}
+  ]
+}

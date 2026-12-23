@@ -1,0 +1,1 @@
+# Viral Benchmark\nAny Short exceeding 3x the 30-day channel median within 24h triggers a Part-2 follow-up.\n

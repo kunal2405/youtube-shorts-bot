@@ -1,0 +1,1 @@
+# Story-Open Hooks\n"At 2:00 AM, Maya checked her bank app and saw why her savings never grew."\n

@@ -1,0 +1,1 @@
+# Financial Fact-Check Rules\nVerify IRS contribution limits, APY math, and credit bureau rules before rendering.\n

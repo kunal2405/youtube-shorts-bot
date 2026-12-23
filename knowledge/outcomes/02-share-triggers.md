@@ -1,0 +1,1 @@
+# Shareability Triggers\nStories about hidden fees, employer match traps, and credit utilization drive DM shares.\n

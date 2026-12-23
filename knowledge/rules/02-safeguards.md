@@ -1,0 +1,1 @@
+# Loop-Pause Safeguards\nPause on: rejected reel, angry comment burst, high-risk claim, viral outlier.\n

@@ -1,0 +1,1 @@
+# Vocabulary & Pacing\nShort sentences (6-12 words). Use active verbs and concrete dollar amounts ($400/mo, $100,000).\n

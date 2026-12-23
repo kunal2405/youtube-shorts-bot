@@ -1,0 +1,1 @@
+# Story Arc Template\nHook (0-3s) -> Character Dilemma (3-12s) -> Hidden Money Rule/Twist (12-24s) -> 3 Actionable Beats (24-42s) -> CTA (42-48s).\n

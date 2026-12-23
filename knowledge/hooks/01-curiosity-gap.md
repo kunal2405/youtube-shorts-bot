@@ -1,0 +1,1 @@
+# Curiosity Gap Hooks\n"He earned $120k a year and still had $0 left—until he spotted this 1 line on his paystub."\n

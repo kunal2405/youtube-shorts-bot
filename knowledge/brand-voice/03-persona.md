@@ -1,0 +1,1 @@
+# Character Persona\nRelatable everyday builder/earner learning hidden money rules the hard way, never talking down to the viewer.\n

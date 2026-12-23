@@ -1,0 +1,1 @@
+# Example: Credit Utilization\nPaying card on due date vs statement closing date drops score 35 points.\n
