@@ -1,8 +1,10 @@
+import { handleTelegramWebhook } from "./telegram";
+
 export interface Env {
   TURSO_DATABASE_URL: string;
   TURSO_AUTH_TOKEN: string;
   GITHUB_TOKEN: string;
-  GITHUB_REPO: string; // e.g. "owner/ClipBot"
+  GITHUB_REPO: string;
   TELEGRAM_BOT_TOKEN: string;
   TELEGRAM_CHAT_ID: string;
 }
@@ -41,6 +43,13 @@ async function dispatchWorkflow(env: Env, workflowFile: string, inputs: Record<s
 }
 
 export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    if (request.method === "POST") {
+      return handleTelegramWebhook(request, env, tursoExec, dispatchWorkflow);
+    }
+    return new Response("ClipBot Poller OK", { status: 200 });
+  },
+
   async scheduled(_event: ScheduledEvent, env: Env, _ctx: ExecutionContext): Promise<void> {
     const stateRows = (await tursoExec(env, "SELECT paused FROM pipeline_state WHERE id = 1")) as Array<
       Array<{ value: string }>
