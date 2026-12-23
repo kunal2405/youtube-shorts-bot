@@ -1,0 +1,49 @@
+<template>
+  <style>
+    #story-root {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #05070e;
+      color: #f8fafc;
+      font-family: "Inter", system-ui, sans-serif;
+    }
+    .backdrop {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 30%, rgba(56, 189, 248, 0.2), #05070e 72%);
+      transform: scale(1.04);
+    }
+    .story-card {
+      position: absolute;
+      left: 72px;
+      right: 72px;
+      top: 220px;
+      padding: 44px;
+      border-radius: 28px;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .hook {
+      font-size: 74px;
+      font-weight: 900;
+      line-height: 1.08;
+      margin-bottom: 24px;
+    }
+    .character-dock {
+      position: absolute;
+      right: 48px;
+      bottom: 240px;
+      width: 340px;
+      height: 340px;
+    }
+  </style>
+  <div id="story-root">
+    <div class="backdrop"></div>
+    <div class="story-card">
+      <div class="hook">{{HOOK}}</div>
+    </div>
+    <div class="character-dock"></div>
+  </div>
+</template>
