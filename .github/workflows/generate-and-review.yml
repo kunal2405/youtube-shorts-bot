@@ -1,0 +1,43 @@
+name: Generate and Request Approval
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test-and-generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      - name: Install Python & Media Dependencies
+        run: |
+          pip install pytest httpx edge-tts
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Run Unit Tests
+        run: pytest tests/ -v
+
+      - name: Clone & Build HyperFrames
+        run: |
+          git clone --depth 1 https://github.com/heygen-com/hyperframes.git ../hyperframes
+          cd ../hyperframes && bun install --ignore-scripts && bun run build
+
+      - name: Run Stages 01-06 Approval Desk
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          YT_API_KEY: ${{ secrets.YT_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python -m agents.orchestrator --mode generate
