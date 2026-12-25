@@ -9,3 +9,7 @@ youtube-shorts-bot-ready.zip
 assets/character/*.jpeg
 assets/character/*.jpg
 assets/Editing Style/
+__pycache__/
+*.pyc
+.pytest_cache/
+.superpowers/
