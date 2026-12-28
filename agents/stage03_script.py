@@ -1,4 +1,4 @@
-"""Stage 03: Script Writer, Hooks & Fact Checker (5 agents)."""
+"""Stage 03: Script Writer, Hooks & Fact Checker (5 agents — Storybook Style)."""
 
 from __future__ import annotations
 
@@ -30,28 +30,41 @@ def script_writer(
     style_profile: dict[str, str],
     llm_fn: Callable[[str, dict[str, Any]], dict[str, Any]],
 ) -> dict[str, Any]:
-    """Agent 2: Drafts a 35-55s illustrated US personal finance story script."""
+    """Agent 2: Drafts an 8-scene illustrated US personal finance story script."""
     schema = {
-        "hook": "str",
-        "subhook": "str",
-        "beat_1_title": "str",
-        "beat_1_body": "str",
-        "beat_2_title": "str",
-        "beat_2_body": "str",
-        "beat_3_title": "str",
-        "beat_3_body": "str",
-        "cta_title": "str",
-        "cta_body": "str",
+        "title_banner": "str (4-6 uppercase words for top paper banner)",
+        "hook": "str (opening line)",
+        "character_desc": "str (consistent main character appearance, e.g. 'young woman in yellow sweater and glasses')",
+        "scenes": [
+            {
+                "narration": "str (8-14 words spoken)",
+                "visual_prompt": "str (what is happening visually in this scene)",
+                "highlight_word": "str (1-2 key words to highlight red in caption)",
+                "camera": "zoom-in|zoom-out|pan-left|pan-right",
+            }
+        ],
     }
     prompt = (
-        f"Write a 45s US Personal Finance illustrated story script on '{topic.get('topic')}'. "
+        f"Write a 45-second US Personal Finance illustrated storybook script on '{topic.get('topic')}'. "
         f"Use format {decoded_format} and style {style_profile}. "
-        "Include a relatable character dilemma, the hidden money rule, and 3 clear beats."
+        "Return 8 sequential scenes telling one emotional, relatable character story (hook -> financial mistake/trap -> hidden money rule -> clear payoff -> CTA). "
+        "Keep narration punchy and conversational."
     )
     script = llm_fn(prompt, schema)
     script.setdefault("slug", _slugify(str(topic.get("topic", "finance-story"))))
     script.setdefault("category", "FINANCE STORY")
     script.setdefault("hook_type", decoded_format.get("hook_style", "story_open"))
+    script.setdefault("title_banner", str(script.get("hook", "THE HIDDEN MONEY RULE"))[:48].upper())
+    script.setdefault("character_desc", "young adult in casual sweater, expressive 2D storybook character")
+    if not isinstance(script.get("scenes"), list) or not script["scenes"]:
+        script["scenes"] = [
+            {
+                "narration": str(script.get("hook", "She checked her bank app at 2 AM.")),
+                "visual_prompt": "sitting at desk at night looking shocked at phone",
+                "highlight_word": "2 AM",
+                "camera": "zoom-in",
+            }
+        ]
     return script
 
 
@@ -117,6 +130,8 @@ def run_stage_03(
     hooks = hook_generator(topic, script, fn)
     winning_hook = hook_scorer(hooks)
     script["hook"] = winning_hook
+    if script.get("scenes"):
+        script["scenes"][0]["narration"] = winning_hook
     fact_check = fact_checker(db, script, fn)
     approved_for_render = fact_check.get("risk_level") in {"low", "medium"}
     return {

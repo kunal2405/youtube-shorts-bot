@@ -12,16 +12,17 @@ def test_stage03_pauses_loop_on_high_risk_claim(tmp_path):
         if "hooks" in schema:
             return {"hooks": ["Hook A", "Hook B"], "best_index": 0}
         return {
+            "title_banner": "CRYPTO TRAP",
             "hook": "Hook A",
-            "subhook": "Story",
-            "beat_1_title": "B1",
-            "beat_1_body": "X",
-            "beat_2_title": "B2",
-            "beat_2_body": "Y",
-            "beat_3_title": "B3",
-            "beat_3_body": "Z",
-            "cta_title": "Follow",
-            "cta_body": "More",
+            "character_desc": "young man in blue hoodie",
+            "scenes": [
+                {
+                    "narration": "Hook A",
+                    "visual_prompt": "looking at phone at night",
+                    "highlight_word": "Hook",
+                    "camera": "zoom-in",
+                }
+            ],
         }
 
     res = run_stage_03(

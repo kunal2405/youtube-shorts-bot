@@ -1,4 +1,4 @@
-"""Stage 04: Video Generator (5 agents — illustrated finance storytelling)."""
+"""Stage 04: Video Generator (5 agents — Storybook Watercolor/Paper Illustration Style)."""
 
 from __future__ import annotations
 
@@ -9,34 +9,39 @@ from urllib.parse import quote
 
 import httpx
 
+STORYBOOK_STYLE_PREFIX = (
+    "Hand-drawn 2D anime storybook illustration, warm colored-pencil and watercolor wash, "
+    "textured cream paper background, clean expressive ink outlines, emotional lighting, vertical 9:16 framing, no text, "
+)
+
 
 def _default_image_gen(prompt: str, out_path: Path) -> Path:
     url = f"https://image.pollinations.ai/prompt/{quote(prompt)}?width=1080&height=1920&nologo=true"
-    resp = httpx.get(url, timeout=25.0, follow_redirects=True)
+    resp = httpx.get(url, timeout=30.0, follow_redirects=True)
     resp.raise_for_status()
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_bytes(resp.content)
     return out_path
 
 
-def ai_avatar(script: dict[str, Any]) -> list[dict[str, str]]:
-    """Agent 1: Maps each story beat to the 5-pose 2D character system."""
-    return [
-        {"beat": "hook", "pose": "explain.png"},
-        {"beat": "beat_1", "pose": "stressed.png"},
-        {"beat": "beat_2", "pose": "thinking.png"},
-        {"beat": "beat_3", "pose": "shocked.png"},
-        {"beat": "cta", "pose": "pointing.png"},
-    ]
+def ai_avatar(script: dict[str, Any]) -> dict[str, str]:
+    """Agent 1: Locks consistent character description across all storybook scenes."""
+    return {
+        "mode": "in_scene_storybook_character",
+        "character_desc": script.get(
+            "character_desc",
+            "young adult in casual mustard sweater and round glasses, expressive 2D storybook character",
+        ),
+    }
 
 
 def voice_clone(voice_profile: dict[str, Any] | None = None) -> dict[str, str]:
-    """Agent 2: Resolves Edge-TTS narration profile (zero-cost voice synthesis)."""
+    """Agent 2: Resolves Edge-TTS narration profile (zero-cost storytelling voice)."""
     vp = voice_profile or {}
     return {
         "provider": "edge-tts",
         "voice": vp.get("voice", "en-US-AndrewNeural"),
-        "rate": vp.get("rate", "+4%"),
+        "rate": vp.get("rate", "+0%"),
     }
 
 
@@ -45,28 +50,33 @@ def scene_builder(
     assets_dir: Path,
     image_fn: Callable[[str, Path], Path] | None = None,
 ) -> list[dict[str, Any]]:
-    """Agent 3: Generates illustrated story backdrops with gradient fallback."""
+    """Agent 3: Generates consistent hand-drawn storybook illustrations for every scene."""
     fn = image_fn or _default_image_gen
     slug = script.get("slug", "finance-story")
-    prompts = [
-        f"Minimalist editorial illustration, moody lighting, {script.get('hook', 'person checking bank app at night')}",
-        f"Clean flat editorial art, financial concept, {script.get('beat_1_body', 'money leaking from wallet')}",
-        f"Clean flat editorial art, hopeful breakthrough, {script.get('beat_2_body', 'growing savings chart')}",
-        f"Clean flat editorial art, confident future, {script.get('beat_3_body', 'calm financial freedom')}",
+    char_desc = script.get("character_desc", "young adult in casual sweater")
+    raw_scenes = script.get("scenes") or [
+        {
+            "narration": script.get("hook", "She checked her bank app at 2 AM."),
+            "visual_prompt": "sitting at desk at night looking shocked at phone",
+            "highlight_word": "2 AM",
+            "camera": "zoom-in",
+        }
     ]
-    scenes: list[dict[str, Any]] = []
-    for idx, prompt in enumerate(prompts, start=1):
+
+    built: list[dict[str, Any]] = []
+    for idx, scene in enumerate(raw_scenes, start=1):
         out_path = assets_dir / slug / f"scene_{idx}.jpg"
+        prompt = f"{STORYBOOK_STYLE_PREFIX}{char_desc}, {scene.get('visual_prompt', 'counting money at table')}"
         try:
             fn(prompt, out_path)
-            scenes.append({"index": idx, "path": str(out_path), "fallback": False})
+            built.append({**scene, "index": idx, "path": str(out_path), "fallback": False})
         except Exception:
-            scenes.append({"index": idx, "path": None, "fallback": True, "gradient": "dark-slate"})
-    return scenes
+            built.append({**scene, "index": idx, "path": None, "fallback": True})
+    return built
 
 
 def broll_finder(query: str) -> list[str]:
-    """Agent 4: Queries Pexels free stock video API if PEXELS_API_KEY is set."""
+    """Agent 4: Queries Pexels free stock API as optional secondary visual reference."""
     api_key = os.environ.get("PEXELS_API_KEY")
     if not api_key:
         return []
@@ -83,9 +93,9 @@ def broll_finder(query: str) -> list[str]:
         return []
 
 
-def audio_sync(poses: list[dict[str, str]]) -> dict[str, Any]:
-    """Agent 5: Builds audio-reactive bounce & pose-switch timing metadata."""
-    return {"mode": "vtt_word_bounce", "pose_count": len(poses)}
+def audio_sync(scenes: list[dict[str, Any]]) -> dict[str, Any]:
+    """Agent 5: Builds scene-to-caption sync metadata."""
+    return {"mode": "ripped_paper_vtt_sync", "scene_count": len(scenes)}
 
 
 def run_stage_04(
@@ -95,14 +105,14 @@ def run_stage_04(
     image_fn: Callable[[str, Path], Path] | None = None,
 ) -> dict[str, Any]:
     """Run all 5 Stage 04 Video Generator agents."""
-    poses = ai_avatar(script)
+    avatar = ai_avatar(script)
     voice = voice_clone(voice_profile)
     scenes = scene_builder(script, assets_dir, image_fn=image_fn)
     broll = broll_finder(script.get("category", "personal finance"))
-    sync = audio_sync(poses)
+    sync = audio_sync(scenes)
     return {
         **script,
-        "poses": poses,
+        "avatar": avatar,
         "voice_config": voice,
         "scenes": scenes,
         "broll": broll,
