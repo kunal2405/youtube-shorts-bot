@@ -22,7 +22,8 @@ def _gemini_provider(prompt: str) -> str:
     api_key = os.environ.get("GEMINI_API_KEY")
     if not api_key:
         raise RuntimeError("GEMINI_API_KEY not configured")
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+    model = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
     resp = httpx.post(
         url,
         json={
@@ -63,7 +64,7 @@ def generate_json(
         f"{prompt}\n\nRespond ONLY with valid JSON matching keys: {json.dumps(schema_hint)}"
     )
     chain = providers or [_gemini_provider, _groq_provider]
-    last_err: Exception | None = None
+    errors: list[str] = []
     for provider in chain:
         try:
             raw = provider(full_prompt)
@@ -72,6 +73,6 @@ def generate_json(
                 raise ValueError("LLM response must be a JSON object")
             return parsed
         except Exception as exc:
-            last_err = exc
+            errors.append(f"{getattr(provider, '__name__', 'provider')}: {exc}")
             continue
-    raise RuntimeError(f"All LLM providers failed: {last_err}")
+    raise RuntimeError(f"All LLM providers failed: {'; '.join(errors)}")
