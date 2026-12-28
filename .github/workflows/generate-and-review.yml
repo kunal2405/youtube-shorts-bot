@@ -19,7 +19,7 @@ jobs:
 
       - name: Install Python & Media Dependencies
         run: |
-          pip install pytest httpx edge-tts
+          pip install pytest httpx edge-tts gTTS
           sudo apt-get update && sudo apt-get install -y ffmpeg
 
       - name: Run Unit Tests

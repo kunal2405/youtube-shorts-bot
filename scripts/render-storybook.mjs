@@ -102,20 +102,38 @@ fs.cpSync(TEMPLATE_DIR, projectDir, { recursive: true });
 const assetsDir = path.join(projectDir, "assets");
 fs.mkdirSync(assetsDir, { recursive: true });
 
-// 1. Generate narration audio + .vtt subtitles
+// 1. Generate narration audio + .vtt subtitles (with multi-voice retry + gTTS fallback)
 const fullNarration = scenes.map((s) => s.narration || "").filter(Boolean).join(" ") || story.hook || "Money story.";
 const audioPath = path.join(assetsDir, "voiceover.mp3");
 const vttPath = path.join(assetsDir, "voiceover.vtt");
 
-execFileSync(
-  "edge-tts",
-  ["--voice", voice, "--text", fullNarration, "--write-media", audioPath, "--write-subtitles", vttPath],
-  { stdio: "inherit" },
-);
+const voicesToTry = [voice, "en-US-GuyNeural", "en-US-AriaNeural", "en-US-JennyNeural"];
+let ttsOk = false;
+for (const v of voicesToTry) {
+  try {
+    execFileSync(
+      "edge-tts",
+      ["--voice", v, "--text", fullNarration, "--write-media", audioPath, "--write-subtitles", vttPath],
+      { stdio: "inherit" },
+    );
+    ttsOk = true;
+    break;
+  } catch {
+    console.warn(`[storybook-render] edge-tts failed for voice ${v}, trying next fallback...`);
+  }
+}
+
+if (!ttsOk) {
+  console.warn("[storybook-render] All edge-tts voices failed; falling back to gTTS.");
+  execFileSync("gtts-cli", [fullNarration, "--lang", "en", "--output", audioPath], { stdio: "inherit" });
+}
 
 const audioDur = probeDuration(audioPath);
 const totalDur = Number((audioDur + 0.6).toFixed(2));
-const cues = fs.existsSync(vttPath) ? parseVtt(fs.readFileSync(vttPath, "utf8")) : [];
+let cues = fs.existsSync(vttPath) ? parseVtt(fs.readFileSync(vttPath, "utf8")) : [];
+if (cues.length === 0) {
+  cues = chunkCue({ start: 0.1, end: Number(audioDur.toFixed(2)), text: fullNarration }, 3);
+}
 
 // 2. Copy scene illustrations into project assets and assign even time windows
 const sceneCount = Math.max(1, scenes.length);
