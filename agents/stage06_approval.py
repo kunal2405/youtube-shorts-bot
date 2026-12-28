@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 from datetime import datetime, timezone
 from pathlib import Path
@@ -16,11 +17,26 @@ def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def _default_telegram_send(payload: dict[str, Any]) -> dict[str, Any]:
+def _default_telegram_send(payload: dict[str, Any], mp4_path: str = "") -> dict[str, Any]:
     token = os.environ.get("TELEGRAM_BOT_TOKEN")
     chat_id = os.environ.get("TELEGRAM_CHAT_ID")
     if not token or not chat_id:
         return {"ok": False, "skipped": True, "reason": "Missing Telegram credentials"}
+    video_file = Path(mp4_path) if mp4_path else None
+    if video_file and video_file.exists():
+        with video_file.open("rb") as fh:
+            resp = httpx.post(
+                f"https://api.telegram.org/bot{token}/sendVideo",
+                data={
+                    "chat_id": chat_id,
+                    "caption": payload["text"],
+                    "reply_markup": json.dumps(payload["reply_markup"]),
+                },
+                files={"video": (video_file.name, fh, "video/mp4")},
+                timeout=60.0,
+            )
+        resp.raise_for_status()
+        return resp.json()
     resp = httpx.post(
         f"https://api.telegram.org/bot{token}/sendMessage",
         json={"chat_id": chat_id, **payload},
@@ -60,7 +76,7 @@ def send_for_approval(
             ]
         },
     }
-    fn = telegram_fn or _default_telegram_send
+    fn = telegram_fn or (lambda p: _default_telegram_send(p, mp4_path))
     return {"render_id": render_id, "telegram": fn(payload)}
 
 

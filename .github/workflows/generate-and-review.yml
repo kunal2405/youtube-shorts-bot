@@ -41,3 +41,13 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python -m agents.orchestrator --mode generate
+
+      - name: Upload Rendered Video & Cover
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendered-reel-${{ github.run_number }}
+          path: |
+            renders/*.mp4
+            renders/*.png
+          if-no-files-found: ignore
+          retention-days: 14
