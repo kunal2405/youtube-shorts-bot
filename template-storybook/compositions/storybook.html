@@ -9,7 +9,7 @@
       height: 1920px;
       overflow: hidden;
       background: #e6dac3;
-      font-family: "Anton", "Impact", "Arial Narrow", sans-serif;
+      font-family: "Anton", sans-serif;
     }
 
     .scene-layer {
@@ -30,15 +30,15 @@
     .scene-fallback {
       width: 100%;
       height: 100%;
-      background: radial-gradient(circle at 50% 40%, #f3ead6 0%, #d8c6a6 100%);
+      background: #dfd0b4;
     }
 
-    /* Warm storybook paper grain overlay matching reference style */
+    /* Warm storybook paper grain overlay */
     .paper-grain {
       position: absolute;
       inset: 0;
       pointer-events: none;
-      opacity: 0.24;
+      opacity: 0.22;
       background-image:
         repeating-linear-gradient(
           0deg,
@@ -57,7 +57,7 @@
       mix-blend-mode: multiply;
     }
 
-    /* Top kraft-paper hook banner (shown on opening scene) */
+    /* Top kraft-paper hook banner */
     .title-banner-wrap {
       position: absolute;
       top: 165px;
@@ -86,7 +86,7 @@
       );
     }
 
-    /* Signature ripped white paper caption box in lower-third */
+    /* Single ripped white paper caption box in lower-third */
     .caption-dock {
       position: absolute;
       left: 56px;
@@ -98,9 +98,9 @@
       pointer-events: none;
     }
 
-    .caption-paper {
+    .caption-paper-box {
       position: relative;
-      display: none;
+      display: inline-block;
       background: #faf7f0;
       color: #141414;
       padding: 16px 34px 18px;
@@ -117,12 +117,21 @@
       );
     }
 
-    .caption-paper .hl {
+    .caption-line {
+      display: none;
+    }
+
+    .caption-line .hl {
       color: #dc2626;
     }
   </style>
 
-  <div id="storybook-root">
+  <div
+    id="storybook-root"
+    data-composition-id="storybook"
+    data-width="1080"
+    data-height="1920"
+  >
     <div id="scenes-container">
       {{SCENES_HTML}}
     </div>
@@ -134,7 +143,9 @@
     </div>
 
     <div class="caption-dock" id="caption-dock">
-      {{CAPTIONS_HTML}}
+      <div class="caption-paper-box" id="caption-paper-box">
+        {{CAPTIONS_HTML}}
+      </div>
     </div>
   </div>
 
@@ -145,12 +156,11 @@
 
     const totalDur = {{DURATION}};
     const scenes = Array.from(document.querySelectorAll(".scene-layer"));
-    const captions = Array.from(document.querySelectorAll(".caption-paper"));
+    const captions = Array.from(document.querySelectorAll(".caption-line"));
 
-    // Animate each scene with subtle Ken Burns pan/zoom and crisp cuts
     scenes.forEach((el) => {
-      const start = parseFloat(el.dataset.start || "0");
-      const end = parseFloat(el.dataset.end || String(totalDur));
+      const start = parseFloat(el.dataset.sceneStart || "0");
+      const end = parseFloat(el.dataset.sceneEnd || String(totalDur));
       const dur = Math.max(0.5, end - start);
       const cam = el.dataset.camera || "zoom-in";
       const img = el.querySelector(".scene-img");
@@ -170,18 +180,16 @@
       tl.set(el, { opacity: 0, zIndex: 1 }, end);
     });
 
-    // Show top title banner for opening 3.2 seconds
     const banner = document.getElementById("title-banner-wrap");
     if (banner) {
       tl.fromTo(banner, { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: 0.25 }, 0);
       tl.to(banner, { opacity: 0, duration: 0.25 }, Math.min(3.2, totalDur - 0.3));
     }
 
-    // Sync ripped-paper captions to voiceover timestamps
     captions.forEach((cap) => {
-      const start = parseFloat(cap.dataset.start || "0");
-      const end = parseFloat(cap.dataset.end || "0");
-      tl.set(cap, { display: "inline-block" }, start);
+      const start = parseFloat(cap.dataset.capStart || "0");
+      const end = parseFloat(cap.dataset.capEnd || "0");
+      tl.set(cap, { display: "inline" }, start);
       tl.set(cap, { display: "none" }, end);
     });
 

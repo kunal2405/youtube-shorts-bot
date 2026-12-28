@@ -131,18 +131,18 @@ const scenesHtml = scenes
       fs.copyFileSync(s.path, path.join(assetsDir, destName));
       inner = `<img class="scene-img" src="assets/${destName}" alt="scene ${idx + 1}" />`;
     }
-    return `<div class="scene-layer" data-start="${start}" data-end="${end}" data-camera="${escapeHtml(cam)}">${inner}</div>`;
+    return `<div id="scene-${idx + 1}" class="scene-layer" data-scene-start="${start}" data-scene-end="${end}" data-camera="${escapeHtml(cam)}">${inner}</div>`;
   })
   .join("\n      ");
 
 // 3. Build ripped-paper captions with red keyword highlights
 const highlightWords = scenes.flatMap((s) => String(s.highlight_word || "").split(/\s+/)).filter(Boolean);
 const captionsHtml = cues
-  .map((c) => {
+  .map((c, idx) => {
     const inner = formatCaptionHtml(c.text, highlightWords);
-    return `<div class="caption-paper" data-start="${c.start}" data-end="${c.end}">${inner}</div>`;
+    return `<span id="cap-${idx + 1}" class="caption-line" data-cap-start="${c.start}" data-cap-end="${c.end}">${inner}</span>`;
   })
-  .join("\n      ");
+  .join("\n        ");
 
 const indexPath = path.join(projectDir, "index.html");
 let indexHtml = fs.readFileSync(indexPath, "utf8");
