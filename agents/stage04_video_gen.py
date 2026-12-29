@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import time
 from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import quote
@@ -15,13 +16,49 @@ STORYBOOK_STYLE_PREFIX = (
 )
 
 
-def _default_image_gen(prompt: str, out_path: Path) -> Path:
-    url = f"https://image.pollinations.ai/prompt/{quote(prompt)}?width=1080&height=1920&nologo=true"
-    resp = httpx.get(url, timeout=30.0, follow_redirects=True)
-    resp.raise_for_status()
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_bytes(resp.content)
-    return out_path
+def _write_svg_fallback(out_path: Path, scene_idx: int, visual_prompt: str) -> Path:
+    """Create a warm illustrated SVG scene card so no scene is ever blank."""
+    svg_path = out_path.with_suffix(".svg")
+    svg_path.parent.mkdir(parents=True, exist_ok=True)
+    palettes = [
+        ("#f3e7cf", "#d97706", "#1e293b"),
+        ("#efe1c6", "#dc2626", "#1c1917"),
+        ("#e8dec8", "#2563eb", "#0f172a"),
+        ("#f5ebd6", "#16a34a", "#1c1917"),
+    ]
+    bg, accent, ink = palettes[(scene_idx - 1) % len(palettes)]
+    label = (visual_prompt[:42] + "...") if len(visual_prompt) > 42 else visual_prompt
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
+  <rect width="1080" height="1920" fill="{bg}"/>
+  <circle cx="540" cy="760" r="320" fill="{accent}" opacity="0.14"/>
+  <rect x="190" y="520" width="700" height="520" rx="36" fill="#faf6ed" stroke="{ink}" stroke-width="8"/>
+  <circle cx="540" cy="700" r="95" fill="#fde68a" stroke="{ink}" stroke-width="7"/>
+  <path d="M400 940 C400 830 680 830 680 940" fill="{accent}" stroke="{ink}" stroke-width="7"/>
+  <circle cx="505" cy="685" r="10" fill="{ink}"/>
+  <circle cx="575" cy="685" r="10" fill="{ink}"/>
+  <path d="M510 735 Q540 755 570 735" fill="none" stroke="{ink}" stroke-width="6" stroke-linecap="round"/>
+  <text x="540" y="1140" text-anchor="middle" font-family="sans-serif" font-size="34" fill="{ink}" opacity="0.55">Scene {scene_idx}: {label.replace('&', '&amp;').replace('<', '&lt;')}</text>
+</svg>"""
+    svg_path.write_text(svg, encoding="utf-8")
+    return svg_path
+
+
+def _default_image_gen(prompt: str, out_path: Path, seed: int = 1) -> Path:
+    url = f"https://image.pollinations.ai/prompt/{quote(prompt)}?width=1080&height=1920&nologo=true&seed={seed}"
+    last_err: Exception | None = None
+    for attempt in range(2):
+        try:
+            resp = httpx.get(url, timeout=40.0, follow_redirects=True)
+            resp.raise_for_status()
+            if len(resp.content) < 5000:
+                raise ValueError("Empty image response")
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_bytes(resp.content)
+            return out_path
+        except Exception as exc:
+            last_err = exc
+            time.sleep(1.0 + attempt)
+    raise RuntimeError(f"Pollinations failed: {last_err}")
 
 
 def ai_avatar(script: dict[str, Any]) -> dict[str, str]:
@@ -36,7 +73,7 @@ def ai_avatar(script: dict[str, Any]) -> dict[str, str]:
 
 
 def voice_clone(voice_profile: dict[str, Any] | None = None) -> dict[str, str]:
-    """Agent 2: Resolves Edge-TTS narration profile (zero-cost storytelling voice)."""
+    """Agent 2: Resolves Edge-TTS / Piper narration profile."""
     vp = voice_profile or {}
     return {
         "provider": "edge-tts",
@@ -51,7 +88,6 @@ def scene_builder(
     image_fn: Callable[[str, Path], Path] | None = None,
 ) -> list[dict[str, Any]]:
     """Agent 3: Generates consistent hand-drawn storybook illustrations for every scene."""
-    fn = image_fn or _default_image_gen
     slug = script.get("slug", "finance-story")
     char_desc = script.get("character_desc", "young adult in casual sweater")
     raw_scenes = script.get("scenes") or [
@@ -66,12 +102,24 @@ def scene_builder(
     built: list[dict[str, Any]] = []
     for idx, scene in enumerate(raw_scenes, start=1):
         out_path = assets_dir / slug / f"scene_{idx}.jpg"
-        prompt = f"{STORYBOOK_STYLE_PREFIX}{char_desc}, {scene.get('visual_prompt', 'counting money at table')}"
+        vis = str(scene.get("visual_prompt", "counting money at table"))
+        prompt = f"{STORYBOOK_STYLE_PREFIX}{char_desc}, {vis}"
         try:
-            fn(prompt, out_path)
-            built.append({**scene, "index": idx, "path": str(out_path), "fallback": False})
+            if image_fn is not None:
+                saved = image_fn(prompt, out_path)
+            else:
+                saved = _default_image_gen(prompt, out_path, seed=idx * 17)
+            built.append({**scene, "index": idx, "path": str(saved), "fallback": False})
         except Exception:
-            built.append({**scene, "index": idx, "path": None, "fallback": True})
+            svg_fallback = _write_svg_fallback(out_path, idx, vis) if image_fn is None else None
+            built.append(
+                {
+                    **scene,
+                    "index": idx,
+                    "path": str(svg_fallback) if svg_fallback else None,
+                    "fallback": True,
+                }
+            )
     return built
 
 

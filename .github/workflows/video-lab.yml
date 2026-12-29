@@ -1,0 +1,84 @@
+name: Fast Video Lab (4 Style Variants)
+
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "Optional finance story topic"
+        required: false
+        default: "High Yield Savings Account Trap"
+
+jobs:
+  render-variants:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      - name: Install Media & Neural TTS Dependencies
+        run: |
+          pip install httpx edge-tts gTTS piper-tts
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          mkdir -p /tmp/piper && curl -L -o /tmp/piper/en_US-lessac-medium.onnx https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/lessac/medium/en_US-lessac-medium.onnx && curl -L -o /tmp/piper/en_US-lessac-medium.onnx.json https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json
+
+      - name: Clone & Build HyperFrames
+        run: |
+          git clone --depth 1 https://github.com/heygen-com/hyperframes.git ../hyperframes
+          cd ../hyperframes && bun install --ignore-scripts && bun run build
+
+      - name: Generate Script, Scenes & 4 Style Variants
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIPER_MODEL_PATH: /tmp/piper/en_US-lessac-medium.onnx
+          TOPIC: ${{ github.event.inputs.topic }}
+        run: |
+          python - <<'EOF'
+          import json, os
+          from pathlib import Path
+          from agents.db import DatabaseClient, load_global_context
+          from agents.stage03_script import run_stage_03
+          from agents.stage04_video_gen import run_stage_04
+          db = DatabaseClient()
+          db.init_schemas()
+          ctx = load_global_context(Path('.'))
+          topic = {'topic': os.environ.get('TOPIC', 'High Yield Savings Account Trap')}
+          res = run_stage_03(db, topic, {'hook_style': 'story_open'}, ctx)
+          pkg = run_stage_04(res['script'], Path('assets/scenes'), ctx.get('voice_profile'))
+          out = Path('queue/lab_story.json')
+          out.write_text(json.dumps(pkg, indent=2), encoding='utf-8')
+          print('Story written:', out)
+          EOF
+          bun scripts/render-variants.mjs queue/lab_story.json
+
+      - name: Send All 4 Variants to Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python - <<'EOF'
+          import os, httpx
+          from pathlib import Path
+          tok, cid = os.environ['TELEGRAM_BOT_TOKEN'], os.environ['TELEGRAM_CHAT_ID']
+          for mp4 in sorted(Path('renders').glob('*.mp4')):
+              with mp4.open('rb') as f:
+                  r = httpx.post(f'https://api.telegram.org/bot{tok}/sendVideo', data={'chat_id': cid, 'caption': mp4.name}, files={'video': (mp4.name, f, 'video/mp4')}, timeout=60)
+                  print(mp4.name, r.status_code)
+          EOF
+
+      - name: Upload 4 Variant MP4s as Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: style-variants-${{ github.run_number }}
+          path: renders/*.mp4
+          retention-days: 14

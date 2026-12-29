@@ -175,7 +175,14 @@ compHtml = compHtml
   .replaceAll("{{DURATION}}", String(totalDur))
   .replaceAll("{{TITLE_BANNER}}", escapeHtml(story.title_banner || story.hook || "MONEY RULE"))
   .replaceAll("{{SCENES_HTML}}", scenesHtml)
-  .replaceAll("{{CAPTIONS_HTML}}", captionsHtml);
+  .replaceAll("{{CAPTIONS_HTML}}", captionsHtml)
+  .replaceAll("{{BG_COLOR}}", "#e6dac3")
+  .replaceAll("{{BANNER_BG}}", "#e2c99e")
+  .replaceAll("{{BANNER_FG}}", "#1c1917")
+  .replaceAll("{{CAP_BG}}", "#faf7f0")
+  .replaceAll("{{CAP_FG}}", "#141414")
+  .replaceAll("{{HL_COLOR}}", "#dc2626")
+  .replaceAll("{{FONT_FAMILY}}", '"Anton", sans-serif');
 fs.writeFileSync(compPath, compHtml);
 
 // 4. Lint and render with HyperFrames
