@@ -27,9 +27,14 @@
 
     .scene-layer {
       position: absolute;
-      inset: -40px;
+      inset: 0;
       overflow: hidden;
       opacity: 0;
+    }
+
+    .scene-bg-art {
+      position: absolute;
+      inset: -40px;
     }
 
     .scene-img {
@@ -37,20 +42,53 @@
       height: 100%;
       object-fit: cover;
       transform-origin: center center;
-      filter: saturate(1.06) contrast(1.04);
     }
 
-    .scene-fallback {
+    .scene-illustrated-bg {
       width: 100%;
       height: 100%;
-      background: var(--bg);
+      background:
+        radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.22), transparent 60%),
+        linear-gradient(180deg, var(--bg) 0%, rgba(0, 0, 0, 0.12) 100%);
+    }
+
+    .stage-floor {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 540px;
+      background: rgba(0, 0, 0, 0.12);
+      border-top: 6px solid rgba(20, 20, 20, 0.18);
+    }
+
+    .prop-stage {
+      position: absolute;
+      left: 90px;
+      right: 90px;
+      top: 340px;
+      height: 560px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .character-stage {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 430px;
+      height: 520px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
     }
 
     .paper-grain {
       position: absolute;
       inset: 0;
       pointer-events: none;
-      opacity: 0.2;
+      opacity: 0.18;
       background-image:
         repeating-linear-gradient(
           0deg,
@@ -71,7 +109,7 @@
 
     .title-banner-wrap {
       position: absolute;
-      top: 165px;
+      top: 155px;
       left: 70px;
       right: 70px;
       display: flex;
@@ -83,14 +121,14 @@
       background: var(--banner-bg);
       color: var(--banner-fg);
       padding: 18px 40px;
-      font-size: 56px;
+      font-size: 54px;
       line-height: 1.1;
       letter-spacing: 0.03em;
       text-transform: uppercase;
       text-align: center;
       border-radius: 4px;
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.26);
-      border: 2px solid rgba(120, 90, 52, 0.28);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+      border: 2px solid rgba(120, 90, 52, 0.3);
       clip-path: polygon(
         0% 4%, 6% 0%, 14% 3%, 24% 0%, 36% 4%, 49% 0%, 63% 3%, 76% 0%, 89% 4%, 100% 1%,
         99% 96%, 90% 100%, 78% 96%, 64% 100%, 51% 96%, 37% 100%, 23% 97%, 11% 100%, 1% 95%
@@ -101,7 +139,7 @@
       position: absolute;
       left: 56px;
       right: 56px;
-      bottom: 350px;
+      bottom: 290px;
       display: flex;
       justify-content: center;
       align-items: center;
@@ -114,13 +152,13 @@
       background: var(--cap-bg);
       color: var(--cap-fg);
       padding: 16px 34px 18px;
-      font-size: 66px;
+      font-size: 64px;
       line-height: 1.08;
       letter-spacing: 0.02em;
       text-transform: uppercase;
       text-align: center;
       max-width: 940px;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38);
       clip-path: polygon(
         0% 6%, 5% 0%, 11% 5%, 19% 1%, 27% 6%, 36% 0%, 45% 5%, 54% 1%, 63% 6%, 72% 0%, 81% 5%, 90% 1%, 100% 5%,
         99% 94%, 92% 100%, 83% 95%, 74% 100%, 65% 95%, 56% 100%, 47% 95%, 38% 100%, 29% 95%, 20% 100%, 11% 96%, 3% 100%, 0% 94%
@@ -169,31 +207,49 @@
     const captions = Array.from(document.querySelectorAll(".caption-line"));
     const captionBox = document.getElementById("caption-paper-box");
 
-    scenes.forEach((el) => {
+    scenes.forEach((el, idx) => {
       const start = parseFloat(el.dataset.sceneStart || "0");
       const end = parseFloat(el.dataset.sceneEnd || String(totalDur));
-      const dur = Math.max(0.5, end - start);
+      const dur = Math.max(0.6, end - start);
       const cam = el.dataset.camera || "zoom-in";
-      const img = el.querySelector(".scene-img");
+      const bg = el.querySelector(".scene-img");
+      const charEl = el.querySelector(".char-svg");
+      const propEl = el.querySelector(".prop-svg");
+      const chartLine = el.querySelector(".chart-line");
 
       tl.set(el, { opacity: 1, zIndex: 2 }, start);
-      if (img) {
+      if (idx > 0) {
+        tl.fromTo(el, { x: 140, opacity: 0 }, { x: 0, opacity: 1, duration: 0.28, ease: "power2.out" }, start);
+      }
+
+      if (bg) {
         if (cam === "zoom-in") {
-          tl.fromTo(img, { scale: 1.0, x: 0, y: 0 }, { scale: 1.09, duration: dur, ease: "none" }, start);
-        } else if (cam === "zoom-out") {
-          tl.fromTo(img, { scale: 1.09, x: 0, y: 0 }, { scale: 1.0, duration: dur, ease: "none" }, start);
-        } else if (cam === "pan-left") {
-          tl.fromTo(img, { scale: 1.08, x: 24 }, { scale: 1.08, x: -24, duration: dur, ease: "none" }, start);
+          tl.fromTo(bg, { scale: 1.0 }, { scale: 1.1, duration: dur, ease: "none" }, start);
         } else {
-          tl.fromTo(img, { scale: 1.08, x: -24 }, { scale: 1.08, x: 24, duration: dur, ease: "none" }, start);
+          tl.fromTo(bg, { scale: 1.09 }, { scale: 1.0, duration: dur, ease: "none" }, start);
         }
       }
+
+      if (charEl) {
+        tl.fromTo(charEl, { y: 40, scale: 0.92 }, { y: 0, scale: 1.0, duration: 0.4, ease: "back.out(1.6)" }, start);
+        tl.to(charEl, { y: -12, duration: dur * 0.45, ease: "sine.inOut", yoyo: true, repeat: 1 }, start + 0.4);
+      }
+
+      if (propEl) {
+        tl.fromTo(propEl, { y: -30, scale: 0.78, opacity: 0 }, { y: 0, scale: 1.0, opacity: 1, duration: 0.45, ease: "back.out(2)" }, start + 0.12);
+        tl.to(propEl, { y: -10, rotation: 2, duration: dur * 0.5, ease: "sine.inOut", yoyo: true, repeat: 1 }, start + 0.6);
+      }
+
+      if (chartLine) {
+        tl.fromTo(chartLine, { strokeDashoffset: 460 }, { strokeDashoffset: 0, duration: Math.min(1.6, dur * 0.7), ease: "power2.out" }, start + 0.2);
+      }
+
       tl.set(el, { opacity: 0, zIndex: 1 }, end);
     });
 
     const banner = document.getElementById("title-banner-wrap");
     if (banner) {
-      tl.fromTo(banner, { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: 0.25 }, 0);
+      tl.fromTo(banner, { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.25 }, 0);
       tl.to(banner, { opacity: 0, duration: 0.25 }, Math.min(3.2, totalDur - 0.3));
     }
 
@@ -204,7 +260,7 @@
       if (captionBox) {
         tl.fromTo(
           captionBox,
-          { scale: 0.94, y: 6 },
+          { scale: 0.93, y: 8 },
           { scale: 1.0, y: 0, duration: 0.14, ease: "back.out(2)" },
           start,
         );

@@ -12,46 +12,46 @@ const RENDERS_DIR = path.join(ROOT, "renders");
 const VARIANTS = [
   {
     id: "storybook-classic",
-    label: "1. Classic Paper (Anton + Red)",
     bg: "#e6dac3",
     bannerBg: "#e2c99e",
     bannerFg: "#1c1917",
     capBg: "#faf7f0",
     capFg: "#141414",
     hl: "#dc2626",
+    shirt: "#d97706",
     font: '"Anton", sans-serif',
   },
   {
     id: "storybook-noir",
-    label: "2. Warm Noir (Bebas Neue + Amber)",
     bg: "#1c1917",
     bannerBg: "#f59e0b",
     bannerFg: "#111827",
     capBg: "#faf5eb",
     capFg: "#18181b",
     hl: "#d97706",
+    shirt: "#f59e0b",
     font: '"Bebas Neue", sans-serif',
   },
   {
     id: "editorial-sketch",
-    label: "3. Sketchbook (Oswald + Cobalt)",
     bg: "#f5f1e8",
     bannerBg: "#1e293b",
     bannerFg: "#f8fafc",
     capBg: "#ffffff",
     capFg: "#0f172a",
     hl: "#2563eb",
+    shirt: "#2563eb",
     font: '"Oswald", sans-serif',
   },
   {
     id: "high-contrast-pop",
-    label: "4. Bold Pop (Montserrat + Emerald)",
     bg: "#0f172a",
     bannerBg: "#22c55e",
     bannerFg: "#052e16",
     capBg: "#0b1120",
     capFg: "#f8fafc",
     hl: "#facc15",
+    shirt: "#22c55e",
     font: '"Montserrat", sans-serif',
   },
 ];
@@ -143,7 +143,56 @@ function formatCaptionHtml(text, highlightWords) {
     .join(" ");
 }
 
-// Generate narration ONCE for all 4 variants (edge-tts -> piper neural -> gTTS)
+function buildCharacterSvg(emotion, shirtColor) {
+  let mouth = '<path d="M126 118 Q150 132 174 118" fill="none" stroke="#1c1917" stroke-width="6" stroke-linecap="round"/>';
+  let brow = '<path d="M110 82 L134 86 M166 86 L190 82" stroke="#1c1917" stroke-width="5" stroke-linecap="round"/>';
+  if (emotion === "shocked") {
+    mouth = '<ellipse cx="150" cy="122" rx="14" ry="18" fill="#1c1917"/>';
+    brow = '<path d="M108 74 Q122 64 136 74 M164 74 Q178 64 192 74" fill="none" stroke="#1c1917" stroke-width="5" stroke-linecap="round"/>';
+  } else if (emotion === "stressed") {
+    mouth = '<path d="M126 128 Q150 112 174 128" fill="none" stroke="#1c1917" stroke-width="6" stroke-linecap="round"/>';
+    brow = '<path d="M110 88 L136 78 M190 88 L164 78" stroke="#1c1917" stroke-width="5" stroke-linecap="round"/>';
+  }
+  return `<svg class="char-svg" width="320" height="360" viewBox="0 0 300 340">
+    <path d="M70 330 C70 210 230 210 230 330 Z" fill="${shirtColor}" stroke="#1c1917" stroke-width="7"/>
+    <circle cx="150" cy="105" r="68" fill="#fde68a" stroke="#1c1917" stroke-width="7"/>
+    <path d="M84 95 C90 36 210 36 216 95 C190 66 110 66 84 95 Z" fill="#1c1917"/>
+    <circle cx="124" cy="100" r="16" fill="none" stroke="#1c1917" stroke-width="5"/>
+    <circle cx="176" cy="100" r="16" fill="none" stroke="#1c1917" stroke-width="5"/>
+    <line x1="140" y1="100" x2="160" y2="100" stroke="#1c1917" stroke-width="5"/>
+    <circle cx="124" cy="100" r="5" fill="#1c1917"/>
+    <circle cx="176" cy="100" r="5" fill="#1c1917"/>
+    ${brow}
+    ${mouth}
+  </svg>`;
+}
+
+function buildPropSvg(propType, accent) {
+  if (propType === "chart_rise" || propType === "rocket_goal") {
+    return `<svg class="prop-svg" width="560" height="400" viewBox="0 0 560 400">
+      <rect x="20" y="20" width="520" height="360" rx="28" fill="#faf7f0" stroke="#1c1917" stroke-width="8"/>
+      <path class="chart-line" d="M70 310 L190 250 L300 265 L475 95" fill="none" stroke="${accent}" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="460"/>
+      <circle cx="475" cy="95" r="18" fill="${accent}"/>
+    </svg>`;
+  }
+  if (propType === "phone_alert" || propType === "card_swipe") {
+    return `<svg class="prop-svg" width="380" height="440" viewBox="0 0 380 440">
+      <rect x="55" y="20" width="270" height="400" rx="34" fill="#1e293b" stroke="#1c1917" stroke-width="8"/>
+      <rect x="75" y="55" width="230" height="320" rx="18" fill="#faf7f0"/>
+      <rect x="95" y="105" width="190" height="74" rx="14" fill="${accent}"/>
+      <text x="190" y="154" text-anchor="middle" font-size="38" font-weight="900" fill="#ffffff">ALERT $$$</text>
+      <rect x="95" y="205" width="190" height="22" rx="10" fill="#cbd5e1"/>
+      <rect x="95" y="245" width="140" height="22" rx="10" fill="#cbd5e1"/>
+    </svg>`;
+  }
+  return `<svg class="prop-svg" width="460" height="380" viewBox="0 0 460 380">
+    <rect x="30" y="50" width="400" height="280" rx="26" fill="#faf7f0" stroke="#1c1917" stroke-width="8"/>
+    <circle cx="230" cy="190" r="88" fill="${accent}" opacity="0.22"/>
+    <text x="230" y="218" text-anchor="middle" font-size="96" font-weight="900" fill="${accent}">$$$</text>
+  </svg>`;
+}
+
+// Generate narration ONCE for all 4 variants
 const sharedDir = path.join(BUILD_DIR, `${baseSlug}_shared`);
 fs.mkdirSync(sharedDir, { recursive: true });
 const fullNarration = scenes.map((s) => s.narration || "").filter(Boolean).join(" ") || story.hook || "Money story.";
@@ -212,14 +261,21 @@ for (const v of VARIANTS) {
     .map((s, idx) => {
       const start = (idx * sceneStep).toFixed(2);
       const end = idx === sceneCount - 1 ? totalDur.toFixed(2) : ((idx + 1) * sceneStep).toFixed(2);
-      const cam = s.camera || (idx % 2 === 0 ? "zoom-in" : "pan-left");
-      let inner = '<div class="scene-fallback"></div>';
+      const cam = s.camera || (idx % 2 === 0 ? "zoom-in" : "zoom-out");
+      let bgHtml = '<div class="scene-illustrated-bg"></div>';
       if (s.path && fs.existsSync(s.path)) {
         const destName = `scene_${idx + 1}${path.extname(s.path) || ".jpg"}`;
         fs.copyFileSync(s.path, path.join(assetsDir, destName));
-        inner = `<img class="scene-img" src="assets/${destName}" alt="scene ${idx + 1}" />`;
+        bgHtml = `<img class="scene-img" src="assets/${destName}" alt="scene ${idx + 1}" />`;
       }
-      return `<div id="scene-${idx + 1}" class="scene-layer" data-scene-start="${start}" data-scene-end="${end}" data-camera="${escapeHtml(cam)}">${inner}</div>`;
+      const propHtml = buildPropSvg(s.prop_type || "coin_stack", v.hl);
+      const charHtml = buildCharacterSvg(s.emotion || "explain", v.shirt);
+      return `<div id="scene-${idx + 1}" class="scene-layer" data-scene-start="${start}" data-scene-end="${end}" data-camera="${escapeHtml(cam)}">
+        <div class="scene-bg-art">${bgHtml}</div>
+        <div class="stage-floor"></div>
+        <div class="prop-stage">${propHtml}</div>
+        <div class="character-stage">${charHtml}</div>
+      </div>`;
     })
     .join("\n      ");
 
@@ -253,7 +309,7 @@ for (const v of VARIANTS) {
   execFileSync("bun", [CLI_PATH, "render", projectDir, "--output", outMp4, "--quality", "looks"], {
     stdio: "inherit",
   });
-  rendered.push({ id: v.id, label: v.label, mp4: outMp4 });
+  rendered.push({ id: v.id, mp4: outMp4 });
 }
 
 console.log("[variants] Rendered:", JSON.stringify(rendered, null, 2));
