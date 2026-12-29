@@ -19,8 +19,14 @@ def caption_agent(script_pkg: dict[str, Any]) -> dict[str, Any]:
 
 
 def motion_agent(script_pkg: dict[str, Any]) -> dict[str, Any]:
-    """Agent 3: Ken Burns pan/zoom and paper-grain overlay config."""
-    return {"ken_burns_zoom": 1.09, "paper_grain": True, "scene_count": len(script_pkg.get("scenes", []))}
+    """Agent 3: Ken Burns pan/zoom, spring caption pop, and paper-grain overlay config."""
+    return {
+        "ken_burns_zoom": 1.09,
+        "paper_grain": True,
+        "caption_spring_pop": True,
+        "animation_skill": "animation-picker",
+        "scene_count": len(script_pkg.get("scenes", [])),
+    }
 
 
 def sound_agent() -> dict[str, Any]:

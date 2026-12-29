@@ -186,10 +186,19 @@
       tl.to(banner, { opacity: 0, duration: 0.25 }, Math.min(3.2, totalDur - 0.3));
     }
 
+    const captionBox = document.getElementById("caption-paper-box");
     captions.forEach((cap) => {
       const start = parseFloat(cap.dataset.capStart || "0");
       const end = parseFloat(cap.dataset.capEnd || "0");
       tl.set(cap, { display: "inline" }, start);
+      if (captionBox) {
+        tl.fromTo(
+          captionBox,
+          { scale: 0.94, y: 6 },
+          { scale: 1.0, y: 0, duration: 0.14, ease: "back.out(2)" },
+          start,
+        );
+      }
       tl.set(cap, { display: "none" }, end);
     });
 

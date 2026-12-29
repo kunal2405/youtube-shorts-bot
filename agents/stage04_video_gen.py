@@ -94,8 +94,17 @@ def broll_finder(query: str) -> list[str]:
 
 
 def audio_sync(scenes: list[dict[str, Any]]) -> dict[str, Any]:
-    """Agent 5: Builds scene-to-caption sync metadata."""
-    return {"mode": "ripped_paper_vtt_sync", "scene_count": len(scenes)}
+    """Agent 5: Builds scene-to-caption sync and animation-picker motion metadata."""
+    return {
+        "mode": "ripped_paper_vtt_sync",
+        "scene_count": len(scenes),
+        "animation_kit": {
+            "skill": "animation-picker",
+            "video_engine": "hyperframes-gsap",
+            "caption_motion": "spring_pop",
+            "scene_motion": "ken_burns_pan_zoom",
+        },
+    }
 
 
 def run_stage_04(
