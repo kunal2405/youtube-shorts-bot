@@ -230,12 +230,50 @@ if (!ttsOk) {
   execFileSync("gtts-cli", [fullNarration, "--lang", "en", "--output", sharedAudio], { stdio: "inherit" });
 }
 
+function computeWordTimeline(cues, fallbackDur) {
+  const words = [];
+  for (const c of cues) {
+    const tokens = c.text.trim().split(/\s+/).filter(Boolean);
+    if (tokens.length === 0) continue;
+    const step = Math.max(0.05, (c.end - c.start) / tokens.length);
+    tokens.forEach((t, i) => {
+      words.push({
+        word: t,
+        start: c.start + i * step,
+        end: i === tokens.length - 1 ? c.end : c.start + (i + 1) * step,
+      });
+    });
+  }
+  if (words.length === 0) {
+    words.push({ word: "story", start: 0, end: fallbackDur });
+  }
+  return words;
+}
+
+function alignScenesToWords(scenes, wordTimeline, totalDur) {
+  const count = Math.max(1, scenes.length);
+  const totalWords = wordTimeline.length;
+  let cursor = 0;
+  return scenes.map((s, idx) => {
+    const nWords = Math.max(1, String(s.narration || "").trim().split(/\s+/).filter(Boolean).length);
+    const startIdx = Math.min(cursor, totalWords - 1);
+    const endIdx = idx === count - 1 ? totalWords - 1 : Math.min(cursor + nWords - 1, totalWords - 1);
+    const start = idx === 0 ? 0 : Number(wordTimeline[startIdx].start.toFixed(2));
+    const end = idx === count - 1 ? Number(totalDur.toFixed(2)) : Number(wordTimeline[endIdx].end.toFixed(2));
+    cursor = Math.min(endIdx + 1, totalWords - 1);
+    return { ...s, start, end: Math.max(start + 0.5, end) };
+  });
+}
+
 const audioDur = probeDuration(sharedAudio);
 const totalDur = Number((audioDur + 0.6).toFixed(2));
 let cues = fs.existsSync(sharedVtt) ? parseVtt(fs.readFileSync(sharedVtt, "utf8")) : [];
 if (cues.length === 0) {
   cues = chunkCue({ start: 0.1, end: Number(audioDur.toFixed(2)), text: fullNarration }, 3);
 }
+
+const wordTimeline = computeWordTimeline(cues, audioDur);
+const alignedScenes = alignScenesToWords(scenes, wordTimeline, totalDur);
 
 const highlightWords = scenes.flatMap((s) => String(s.highlight_word || "").split(/\s+/)).filter(Boolean);
 const captionsHtml = cues
@@ -255,12 +293,10 @@ for (const v of VARIANTS) {
   fs.mkdirSync(assetsDir, { recursive: true });
   fs.copyFileSync(sharedAudio, path.join(assetsDir, "voiceover.mp3"));
 
-  const sceneCount = Math.max(1, scenes.length);
-  const sceneStep = totalDur / sceneCount;
-  const scenesHtml = scenes
+  const scenesHtml = alignedScenes
     .map((s, idx) => {
-      const start = (idx * sceneStep).toFixed(2);
-      const end = idx === sceneCount - 1 ? totalDur.toFixed(2) : ((idx + 1) * sceneStep).toFixed(2);
+      const start = s.start.toFixed(2);
+      const end = s.end.toFixed(2);
       const cam = s.camera || (idx % 2 === 0 ? "zoom-in" : "zoom-out");
       let bgHtml = '<div class="scene-illustrated-bg"></div>';
       if (s.path && fs.existsSync(s.path)) {
@@ -270,10 +306,12 @@ for (const v of VARIANTS) {
       }
       const propHtml = buildPropSvg(s.prop_type || "coin_stack", v.hl);
       const charHtml = buildCharacterSvg(s.emotion || "explain", v.shirt);
+      const badgeText = s.highlight_word ? `<div class="callout-badge">${escapeHtml(s.highlight_word)}</div>` : "";
       return `<div id="scene-${idx + 1}" class="scene-layer" data-scene-start="${start}" data-scene-end="${end}" data-camera="${escapeHtml(cam)}">
         <div class="scene-bg-art">${bgHtml}</div>
         <div class="stage-floor"></div>
         <div class="prop-stage">${propHtml}</div>
+        ${badgeText}
         <div class="character-stage">${charHtml}</div>
       </div>`;
     })
